@@ -63,3 +63,20 @@ body.bezel-on .bz-bottom { display: flex; align-items: center; justify-content: 
 
 #bezelToggle { position: fixed; right: 8px; bottom: 8px; z-index: 5; background: #15102a; color: #7a6aa0; border: 1px solid #3a2a66; border-radius: 6px; font: 10px monospace; padding: 4px 8px; cursor: pointer; opacity: .7; }
 body.bezel-on #bezelToggle { display: none; }
+
+/* ---- screen mode toggle + round 466 preview ---- */
+#miniBar { position: fixed; right: 8px; bottom: 8px; z-index: 5; display: flex; gap: 6px; }
+#miniBar button { background: #15102a; color: #7a6aa0; border: 1px solid #3a2a66; border-radius: 6px; font: 10px monospace; padding: 4px 8px; cursor: pointer; opacity: .8; touch-action: none; }
+#miniBar #bezelToggle { position: static; }
+body.bezel-on #miniBar { display: none; }
+#roundPad { display: none; }
+body.round-mode #game { width: 466px; height: 466px; background: #000; border-radius: 50%; }
+body.round-mode .screen-wrap { background: transparent; box-shadow: none; padding: 0; border-radius: 50%; }
+body.round-mode.bezel-on #bezel {
+  width: 760px; border-radius: 50%; padding: 26px 30px 30px;
+  background: radial-gradient(circle at 50% 40%, #1a1530 0%, #0c0916 70%, #07060d 100%);
+  box-shadow: 0 0 0 3px #07060d, 0 0 34px rgba(123,59,255,.5), 0 0 70px rgba(92,255,59,.16), inset 0 2px 0 rgba(255,255,255,.06);
+}
+body.round-mode.bezel-on .bz-mid { justify-content: center; }
+body.round-mode.bezel-on .bz-left, body.round-mode.bezel-on .bz-right { width: 112px; }
+body.round-mode.bezel-on .bz-top { padding: 0 120px 4px; }

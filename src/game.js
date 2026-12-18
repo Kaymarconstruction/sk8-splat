@@ -4,9 +4,15 @@ import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
 import { drawText, drawTextShadow, textWidth } from './font.js';
 
 const W = 480, H = 320, TS = 16;
-const canvas = document.getElementById('game');
+const screen = document.getElementById('game');     // visible canvas (480x320, or 466x466 in round mode)
+const sctx = screen.getContext('2d');
+const canvas = document.createElement('canvas');    // 480x320 game buffer; everything is drawn here, then presented
+canvas.width = W; canvas.height = H;
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
+sctx.imageSmoothingEnabled = false;
+let roundMode = false;
+const ROUND = 466;
 
 /* ----------------------------------------------------------------- INPUT */
 const keys = {};          // held
@@ -20,8 +26,16 @@ const KEYMAP = {
   KeyX: 'splat', ShiftLeft: 'splat', ShiftRight: 'splat', KeyK: 'splat',
   KeyP: 'pause', Escape: 'pause', Tab: 'select', Backspace: 'select', KeyR: 'restart', KeyM: 'mute',
 };
+const typedQueue = [];   // raw typing for the arcade name entry
 window.addEventListener('keydown', (e) => {
   unlockAudio();
+  if (state.scene === 'enter') {
+    typedQueue.push({ code: e.code, key: e.key });
+    if (e.code !== 'F5' && e.code !== 'F12' && !e.ctrlKey && !e.metaKey) e.preventDefault();
+    return;
+  }
+  if (e.code === 'KeyH') { e.preventDefault(); if (!e.repeat) pressed.hiscores = true; return; }
+  if (e.code === 'KeyV') { e.preventDefault(); if (!e.repeat) toggleScreenMode(); return; }
   const a = KEYMAP[e.code];
   if (!a) return;
   e.preventDefault();
@@ -406,7 +420,9 @@ function afterPlayerCommon() {
   // anim
   P.anim += Math.abs(P.vx) * 0.12 + 0.02;
   // camera
-  const target = Math.max(0, Math.min(L.pxW - W, P.x + P.w / 2 - PHY.camera.leadX - 8 + P.face * 20));
+  const target = roundMode
+    ? Math.max(0, Math.min(L.pxW - W, P.x + P.w / 2 - W / 2))
+    : Math.max(0, Math.min(L.pxW - W, P.x + P.w / 2 - PHY.camera.leadX - 8 + P.face * 20));
   cam.x += (target - cam.x) * PHY.camera.lerp;
   if (Math.abs(target - cam.x) < 0.5) cam.x = target;
 }
@@ -865,15 +881,17 @@ function drawHUD() {
   const fx = SPR.items_fx;
   const who = PHY.characters[CHARS[state.sel]].name.toUpperCase();
   drawTextShadow(ctx, who, 4, 3, PAL.lime);
-  drawTextShadow(ctx, 'SCORE', 92, 3, PAL.white);
-  drawTextShadow(ctx, String(state.score).padStart(6, '0'), 126, 3, PAL.yellow);
-  drawFrame(ctx, fx, 'drip_token_' + (1 + Math.floor(state.frame / 8) % 3), 176, 0);
-  drawTextShadow(ctx, 'x' + String(state.tokens).padStart(2, '0'), 192, 3, PAL.cyan);
-  if (combo.n > 1) drawTextShadow(ctx, 'COMBO x' + combo.n, 222, 3, PAL.magenta);
-  else if (player.mega) drawTextShadow(ctx, 'MEGA', 232, 3, Math.floor(state.frame / 8) % 2 ? PAL.lime : PAL.yellow);
-  drawTextShadow(ctx, 'TIME', 300, 3, PAL.white);
-  drawTextShadow(ctx, String(Math.max(0, state.time)).padStart(3, '0'), 328, 3, state.time < 60 ? PAL.orange : PAL.yellow);
-  drawTextShadow(ctx, 'x' + state.lives, 356, 3, PAL.white);
+  drawTextShadow(ctx, 'SCORE', 70, 3, PAL.white);
+  drawTextShadow(ctx, String(state.score).padStart(6, '0'), 104, 3, PAL.yellow);
+  drawTextShadow(ctx, 'HI', 146, 3, PAL.white);
+  drawTextShadow(ctx, String(Math.max(hiScore(), state.score)).padStart(6, '0'), 162, 3, PAL.orange);
+  drawFrame(ctx, fx, 'drip_token_' + (1 + Math.floor(state.frame / 8) % 3), 204, 0);
+  drawTextShadow(ctx, 'x' + String(state.tokens).padStart(2, '0'), 220, 3, PAL.cyan);
+  if (combo.n > 1) drawTextShadow(ctx, 'COMBO x' + combo.n, 246, 3, PAL.magenta);
+  else if (player.mega) drawTextShadow(ctx, 'MEGA', 250, 3, Math.floor(state.frame / 8) % 2 ? PAL.lime : PAL.yellow);
+  drawTextShadow(ctx, 'TIME', 306, 3, PAL.white);
+  drawTextShadow(ctx, String(Math.max(0, state.time)).padStart(3, '0'), 334, 3, state.time < 60 ? PAL.orange : PAL.yellow);
+  drawTextShadow(ctx, 'x' + state.lives, 360, 3, PAL.white);
   for (let i = 0; i < Math.min(3, 0); i++) {}
   drawTextShadow(ctx, isMuted() ? 'MUTED' : 'LV 1', 440, 3, isMuted() ? PAL.orange : PAL.purple);
 }
@@ -946,10 +964,13 @@ function drawTitle() {
   drawTextShadow(ctx, st.flavour.toUpperCase(), W / 2, 253, PAL.cyan, '#07060d', 1, 'center');
   if (Math.floor(state.frame / 30) % 2 === 0) drawTextShadow(ctx, 'PRESS START / SPACE TO SKATE', W / 2, 271, PAL.yellow, '#07060d', 1, 'center');
   drawTextShadow(ctx, '< > CHOOSE SKATER    LEVEL 1', W / 2, 284, '#b9a8ff', '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'HI ' + String(hiScore()).padStart(6, '0'), W - 6, 4, PAL.yellow, '#07060d', 1, 'right');
+  drawTextShadow(ctx, 'H / SELECT: HIGH SCORES', 6, 4, PAL.cyan, '#07060d', 1);
   drawTextShadow(ctx, 'ARROWS/WASD MOVE   SPACE/Z OLLIE   X/SHIFT SPLAT', W / 2, 296, '#7a6aa0', '#07060d', 1, 'center');
 }
 
 function updateTitle() {
+  if (hit('hiscores') || hit('select')) { scoresFrom = 'title'; setScene('scores'); sfx.select(); return; }
   if (hit('left')) { state.sel = (state.sel + 2) % 3; sfx.select(); }
   if (hit('right')) { state.sel = (state.sel + 1) % 3; sfx.select(); }
   for (const c of clickQueue) {
@@ -1013,9 +1034,211 @@ function updateEnd() {
   else if (hit('select') || clickQueue.some((c) => c.y >= 200)) { setScene('title'); sfx.select(); }
 }
 
+
+/* ------------------------------------------- OG ARCADE HIGH SCORES */
+const HS_KEY = 'sk8_splat_highscores_v1';
+const HS_NAME_KEY = 'sk8_splat_lastname_v1';
+const HS_MAX = 8;
+const HS_DEFAULTS = [
+  { name: 'CHPE', skater: 'dead_shift', score: 2500, cleared: true },
+  { name: 'SQCH', skater: 'squatch', score: 1800, cleared: false },
+  { name: 'SHFT', skater: 'dead_shift', score: 1200, cleared: false },
+  { name: 'ALEN', skater: 'alien', score: 800, cleared: false },
+  { name: 'DRIP', skater: 'squatch', score: 500, cleared: false },
+];
+const NAME_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+const cleanName = (n) => String(n || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 6);
+function sortScores(list) { return list.slice().sort((a, b) => b.score - a.score).slice(0, HS_MAX); }
+function loadScores() {
+  try {
+    const raw = localStorage.getItem(HS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        return sortScores(arr.filter((e) => e && typeof e.score === 'number').map((e) => ({
+          name: cleanName(e.name) || 'AAA', skater: CHARS.includes(e.skater) ? e.skater : 'dead_shift', score: Math.max(0, Math.floor(e.score)), cleared: !!e.cleared,
+        })));
+      }
+    }
+  } catch {}
+  const seeded = sortScores(HS_DEFAULTS);
+  saveScores(seeded);
+  return seeded;
+}
+function saveScores(list) { try { localStorage.setItem(HS_KEY, JSON.stringify(list)); } catch {} }
+let highScores = loadScores();
+function hiScore() { return highScores.length ? highScores[0].score : 0; }
+function qualifies(score) {
+  if (!(score > 0)) return false;
+  if (highScores.length < HS_MAX) return true;
+  return score > highScores[highScores.length - 1].score;
+}
+let lastEntry = null; // the row just saved, highlighted in the table
+const entry = { chars: ['A', 'A', 'A', '_', '_', '_'], slot: 0, cleared: false, t: 0, repeat: 0, holdDir: 0 };
+
+function beginNameEntry(cleared) {
+  let last = '';
+  try { last = cleanName(localStorage.getItem(HS_NAME_KEY)); } catch {}
+  const base = (last || 'AAA').split('');
+  entry.chars = [];
+  for (let i = 0; i < 6; i++) entry.chars.push(base[i] || '_');
+  entry.slot = 0; entry.cleared = cleared; entry.t = 0; entry.repeat = 0; entry.holdDir = 0;
+  typedQueue.length = 0;
+  state.scene = 'enter'; state.sceneT = 0;
+}
+function entryName() {
+  const n = entry.chars.join('').replace(/_+$/g, '').replace(/^_+/g, '');
+  return n || 'AAA';
+}
+function spinSlot(dir) {
+  const cur = entry.chars[entry.slot];
+  let i = NAME_CHARS.indexOf(cur); if (i < 0) i = 0;
+  entry.chars[entry.slot] = NAME_CHARS[(i + dir + NAME_CHARS.length) % NAME_CHARS.length];
+  sfx.select();
+}
+function commitEntry() {
+  const name = entryName();
+  const row = { name, skater: CHARS[state.sel], score: state.score, cleared: entry.cleared };
+  // ties: the new score goes below existing equal scores
+  let idx = highScores.findIndex((e) => e.score < row.score);
+  if (idx < 0) idx = highScores.length;
+  highScores.splice(idx, 0, row);
+  highScores = highScores.slice(0, HS_MAX);
+  saveScores(highScores);
+  try { localStorage.setItem(HS_NAME_KEY, name); } catch {}
+  lastEntry = row;
+  sfx.checkpoint();
+  setScene('scores');
+  scoresFrom = 'end';
+}
+let scoresFrom = 'title';
+function updateNameEntry() {
+  entry.t++;
+  // keyboard typing
+  for (const k of typedQueue) {
+    const key = k.key || '';
+    if (/^[a-zA-Z0-9]$/.test(key)) {
+      entry.chars[entry.slot] = key.toUpperCase();
+      if (entry.slot < 5) entry.slot++;
+      sfx.select();
+    } else if (k.code === 'Backspace') {
+      if (entry.chars[entry.slot] !== '_' && entry.slot === 5) entry.chars[entry.slot] = '_';
+      else if (entry.slot > 0) { entry.slot--; entry.chars[entry.slot] = '_'; }
+      else entry.chars[0] = '_';
+      sfx.select();
+    } else if (k.code === 'ArrowUp' || k.code === 'KeyW') spinSlot(1);
+    else if (k.code === 'ArrowDown' || k.code === 'KeyS') spinSlot(-1);
+    else if (k.code === 'ArrowLeft') { entry.slot = Math.max(0, entry.slot - 1); sfx.select(); }
+    else if (k.code === 'ArrowRight') { entry.slot = Math.min(5, entry.slot + 1); sfx.select(); }
+    else if (k.code === 'Enter' || k.code === 'Space' || k.code === 'NumpadEnter') { typedQueue.length = 0; commitEntry(); return; }
+  }
+  typedQueue.length = 0;
+  // bezel / touch buttons
+  if (hit('up')) spinSlot(1);
+  if (hit('down')) spinSlot(-1);
+  if (hit('left')) { entry.slot = Math.max(0, entry.slot - 1); sfx.select(); }
+  if (hit('right')) { entry.slot = Math.min(5, entry.slot + 1); sfx.select(); }
+  if (hit('splat')) { // B = backspace
+    if (entry.chars[entry.slot] !== '_' && entry.slot === 5) entry.chars[entry.slot] = '_';
+    else if (entry.slot > 0) { entry.slot--; entry.chars[entry.slot] = '_'; }
+    else entry.chars[0] = '_';
+    sfx.select();
+  }
+  if (hit('ollie') || hit('start')) { commitEntry(); return; }
+  // touch: tap a slot to select it, tap the lower area to save
+  for (const c of clickQueue) {
+    const x0 = 240 - (6 * 36) / 2;
+    if (c.y >= 120 && c.y <= 170) {
+      const i = Math.floor((c.x - x0) / 36);
+      if (i >= 0 && i < 6) { if (i === entry.slot) spinSlot(1); else entry.slot = i; }
+    } else if (c.y > 230) { commitEntry(); return; }
+  }
+}
+function updateScores() {
+  if (scoresFrom === 'title') {
+    if (hit('hiscores') || hit('select') || hit('start') || hit('ollie') || hit('splat') || clickQueue.length) { setScene('title'); sfx.select(); }
+    return;
+  }
+  if (state.sceneT < 20) return;
+  if (anyHit('start', 'ollie', 'splat') || clickQueue.some((c) => c.y < 290)) { sfx.start(); resetWorld(true); setScene('play'); }
+  else if (hit('select')) { setScene('title'); sfx.select(); }
+}
+
+const SKATER_SHORT = { squatch: 'SQUATCH', dead_shift: 'DEAD SHIFT', alien: 'ALIEN' };
+const SKATER_COL = { squatch: '#ff9a3c', dead_shift: '#f4f4ff', alien: '#5cff3b' };
+function drawScoresTable(highlight) {
+  cam.x = (state.frame * 0.4) % (L.pxW - W);
+  drawBackground();
+  ctx.fillStyle = 'rgba(7,6,13,0.78)'; ctx.fillRect(0, 0, W, H);
+  drawOverlayBox(40, 18, 400, 284, PAL.magenta);
+  drawTextShadow(ctx, 'HIGH SCORES', 240, 28, Math.floor(state.frame / 20) % 2 ? PAL.yellow : PAL.lime, '#07060d', 3, 'center');
+  const hx = { rank: 64, name: 112, skater: 214, score: 350, clear: 366 };
+  drawTextShadow(ctx, 'RANK', hx.rank, 62, PAL.cyan);
+  drawTextShadow(ctx, 'NAME', hx.name, 62, PAL.cyan);
+  drawTextShadow(ctx, 'SKATER', hx.skater, 62, PAL.cyan);
+  drawTextShadow(ctx, 'SCORE', hx.score, 62, PAL.cyan, '#07060d', 1, 'right');
+  drawTextShadow(ctx, 'CLEAR', hx.clear, 62, PAL.cyan);
+  ctx.fillStyle = '#3a2a66'; ctx.fillRect(56, 73, 368, 1);
+  for (let i = 0; i < HS_MAX; i++) {
+    const y = 82 + i * 22;
+    const e = highScores[i];
+    const isNew = highlight && e && e === lastEntry;
+    if (isNew) {
+      ctx.fillStyle = Math.floor(state.frame / 8) % 2 ? 'rgba(92,255,59,0.28)' : 'rgba(255,232,56,0.22)';
+      ctx.fillRect(54, y - 4, 372, 18);
+      ctx.fillStyle = PAL.lime; ctx.fillRect(54, y - 4, 2, 18); ctx.fillRect(424, y - 4, 2, 18);
+    }
+    const col = isNew ? PAL.lime : i === 0 ? PAL.yellow : PAL.white;
+    drawTextShadow(ctx, (i + 1) + '.', hx.rank + 18, y, col, '#07060d', 1, 'right');
+    if (!e) { drawTextShadow(ctx, '------', hx.name, y, '#4a3a70'); continue; }
+    drawTextShadow(ctx, e.name, hx.name, y, col);
+    if (isNew) drawTextShadow(ctx, '<NEW', hx.name + textWidth(e.name) + 8 > hx.skater - 26 ? hx.name : hx.name + textWidth(e.name) + 6, y, PAL.magenta);
+    drawTextShadow(ctx, SKATER_SHORT[e.skater] || e.skater.toUpperCase(), hx.skater, y, isNew ? PAL.lime : SKATER_COL[e.skater] || PAL.white);
+    drawTextShadow(ctx, String(e.score).padStart(6, '0'), hx.score, y, col, '#07060d', 1, 'right');
+    drawTextShadow(ctx, e.cleared ? 'YES' : '-', hx.clear + 8, y, e.cleared ? PAL.lime : '#7a6aa0');
+  }
+  const foot = scoresFrom === 'title' ? 'H / SELECT  BACK TO TITLE' : 'START / SPACE  REPLAY    SELECT  SKATER';
+  drawTextShadow(ctx, foot, 240, 286, '#b9a8ff', '#07060d', 1, 'center');
+}
+
+function drawNameEntry() {
+  drawBackground();
+  ctx.fillStyle = 'rgba(7,6,13,0.72)'; ctx.fillRect(0, 0, W, H);
+  drawOverlayBox(50, 24, 380, 272, entry.cleared ? PAL.lime : PAL.magenta);
+  drawTextShadow(ctx, entry.cleared ? 'LEVEL 1 CLEAR!' : 'GAME OVER', 240, 36, entry.cleared ? PAL.lime : PAL.magenta, '#07060d', 2, 'center');
+  drawTextShadow(ctx, 'NEW HIGH SCORE!', 240, 60, Math.floor(state.frame / 12) % 2 ? PAL.yellow : PAL.cyan, '#07060d', 2, 'center');
+  drawTextShadow(ctx, 'SCORE ' + String(state.score).padStart(6, '0'), 240, 84, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'ENTER YOUR NAME', 240, 102, PAL.cyan, '#07060d', 1, 'center');
+  const x0 = 240 - (6 * 36) / 2;
+  for (let i = 0; i < 6; i++) {
+    const x = x0 + i * 36;
+    const active = i === entry.slot;
+    ctx.fillStyle = active ? '#1c0f38' : '#0c0918'; ctx.fillRect(x + 2, 120, 32, 44);
+    ctx.fillStyle = active ? (Math.floor(state.frame / 8) % 2 ? PAL.lime : PAL.cyan) : '#3a2a66';
+    ctx.fillRect(x + 2, 162, 32, 3);
+    const ch = entry.chars[i];
+    const blink = active && Math.floor(state.frame / 10) % 2 === 0;
+    if (!blink || ch !== '_') drawTextShadow(ctx, ch === '_' ? '-' : ch, x + 18, 128, active ? PAL.yellow : PAL.white, '#07060d', 3, 'center');
+    if (active) {
+      ctx.fillStyle = PAL.lime;
+      ctx.fillRect(x + 14, 114, 8, 2); ctx.fillRect(x + 16, 116, 4, 2);
+    }
+  }
+  const sh = SPR[CHARS[state.sel]];
+  drawFrameScaled(ctx, sh, animFrame(sh, entry.cleared ? 'win' : 'idle', state.frame / 12), 66, 176, 1);
+  drawTextShadow(ctx, SKATER_SHORT[CHARS[state.sel]], 90, 228, SKATER_COL[CHARS[state.sel]], '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'TYPE A-Z 0-9   UP/DOWN SPIN LETTER', 262, 184, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'LEFT/RIGHT MOVE   BACKSPACE / B BACK', 262, 198, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'ENTER / SPACE / A / START = SAVE', 262, 212, Math.floor(state.frame / 30) % 2 ? PAL.yellow : PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'WEAR THE WEIRD', 240, 270, PAL.magenta, '#07060d', 1, 'center');
+}
+
 /* -------------------------------------------------------------- FLOW */
 const clickQueue = [];
-function setScene(s) { state.scene = s; state.sceneT = 0; }
+function setScene(s) {
+  if ((s === 'win' || s === 'gameover') && qualifies(state.score)) { beginNameEntry(s === 'win'); return; }
+  state.scene = s; state.sceneT = 0;
+}
 
 function update() {
   state.frame++; state.sceneT++;
@@ -1035,6 +1258,8 @@ function update() {
       else if (hit('select')) setScene('title');
       break;
     case 'win': case 'gameover': updateEnd(); break;
+    case 'enter': updateNameEntry(); break;
+    case 'scores': updateScores(); break;
   }
   endFrameInput();
 }
@@ -1042,7 +1267,9 @@ function update() {
 function render() {
   ctx.save();
   if (world && world.shake > 0 && (state.scene === 'play')) ctx.translate((state.frame % 2) * 2 - 1, 0);
-  if (state.scene === 'title') { drawTitle(); ctx.restore(); return; }
+  if (state.scene === 'title') { drawTitle(); ctx.restore(); present(); return; }
+  if (state.scene === 'scores') { drawScoresTable(scoresFrom === 'end'); ctx.restore(); present(); return; }
+  if (state.scene === 'enter') { drawNameEntry(); ctx.restore(); present(); return; }
   drawBackground();
   drawDecals();
   drawTiles();
@@ -1063,6 +1290,108 @@ function render() {
     drawTextShadow(ctx, PHY.characters[CHARS[state.sel]].name.toUpperCase(), 240, 142, PAL.cyan, '#07060d', 1, 'center');
     ctx.globalAlpha = 1;
   }
+  present();
+}
+
+
+/* ------------------------------------------------ ROUND 466 PRESENT */
+const ROUND_OY = 60; // top offset of the 480x320 game view inside the 466x466 circle (menus)
+const ROUND_OY_PLAY = -24; // gameplay: lift so the skater sits nearer the middle of the circle
+function roundViewOY() { return (state.scene === 'play' || state.scene === 'pause') ? ROUND_OY_PLAY : ROUND_OY; }
+function present() {
+  if (!roundMode) {
+    if (screen.width !== W) { screen.width = W; screen.height = H; }
+    sctx.imageSmoothingEnabled = false;
+    sctx.drawImage(canvas, 0, 0);
+    return;
+  }
+  if (screen.width !== ROUND) { screen.width = ROUND; screen.height = ROUND; }
+  const c = ROUND / 2;
+  sctx.imageSmoothingEnabled = false;
+  sctx.fillStyle = '#000'; sctx.fillRect(0, 0, ROUND, ROUND);
+  sctx.save();
+  sctx.beginPath(); sctx.arc(c, c, c - 7, 0, Math.PI * 2); sctx.clip();
+  sctx.fillStyle = '#07060d'; sctx.fillRect(0, 0, ROUND, ROUND);
+  // centre the 480-wide view horizontally (7px cropped each side).
+  // In gameplay, lift the view so the ground line sits nearer the circle's centre.
+  const oy = roundViewOY();
+  sctx.drawImage(canvas, Math.round(c - W / 2), oy);
+  const below = oy + H;
+  if (below < ROUND) {
+    // extend the underground by repeating the bottom rows of the game view
+    for (let y = below; y < ROUND; y += 16) sctx.drawImage(canvas, 0, H - 16, W, 16, Math.round(c - W / 2), y, W, 16);
+  }
+  drawRoundHUD();
+  sctx.restore();
+  drawRoundRing();
+}
+function drawRoundRing() {
+  const c = ROUND / 2;
+  // outer black rim + glowing neon ring
+  sctx.fillStyle = '#05040a';
+  sctx.beginPath(); sctx.arc(c, c, c, 0, Math.PI * 2); sctx.arc(c, c, c - 7, 0, Math.PI * 2, true); sctx.fill();
+  const cols = ['#5cff3b', '#00f5ff', '#ff2bd6', '#7b3bff'];
+  sctx.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    sctx.strokeStyle = cols[i];
+    sctx.globalAlpha = 0.9;
+    sctx.beginPath(); sctx.arc(c, c, c - 5, (i * Math.PI) / 2 + 0.04, ((i + 1) * Math.PI) / 2 - 0.04); sctx.stroke();
+  }
+  sctx.globalAlpha = 1;
+  sctx.lineWidth = 1;
+  sctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  sctx.beginPath(); sctx.arc(c, c, c - 7, 0, Math.PI * 2); sctx.stroke();
+  // neon drips hanging from the top inner edge of the ring
+  const dripCols = ['#5cff3b', '#ff2bd6', '#00f5ff', '#ffe838', '#7b3bff'];
+  const lens = [10, 4, 16, 6, 8, 22, 5, 12, 3, 18, 7, 9, 14, 4, 20, 6];
+  for (let k = 0; k < 22; k++) {
+    const ang = -Math.PI * 0.86 + (k / 21) * Math.PI * 0.72; // across the top
+    const rr = c - 8;
+    const x = Math.round(c + Math.cos(ang) * rr), y = Math.round(c + Math.sin(ang) * rr);
+    const len = lens[k % lens.length];
+    sctx.fillStyle = dripCols[k % dripCols.length];
+    sctx.fillRect(x, y, 3, len);
+    sctx.fillRect(x - 1, y + len, 5, 3);
+    sctx.fillRect(x, y + len + 3, 3, 2);
+  }
+}
+function drawRoundHUD() {
+  if (!(state.scene === 'play' || state.scene === 'pause')) return;
+  const c = ROUND / 2;
+  // cover the original top HUD strip with the background's top rows, then draw a compact HUD inside the safe arc
+  sctx.drawImage(canvas, 0, 26, W, 30, Math.round(c - W / 2), ROUND_OY_PLAY, W, 30);
+  const y0 = 22;
+  sctx.fillStyle = 'rgba(7,6,13,0.78)';
+  sctx.beginPath();
+  sctx.moveTo(c - 118, y0); sctx.lineTo(c + 118, y0); sctx.lineTo(c + 104, y0 + 40); sctx.lineTo(c - 104, y0 + 40); sctx.closePath();
+  sctx.fill();
+  sctx.fillStyle = '#3a2a66'; sctx.fillRect(c - 104, y0 + 40, 208, 1);
+  const who = PHY.characters[CHARS[state.sel]].name.toUpperCase();
+  drawTextShadow(sctx, who, c, y0 + 4, PAL.lime, '#07060d', 1, 'center');
+  drawTextShadow(sctx, String(state.score).padStart(6, '0'), c - 100, y0 + 16, PAL.yellow);
+  drawTextShadow(sctx, 'HI', c - 22, y0 + 16, PAL.white);
+  drawTextShadow(sctx, String(Math.max(hiScore(), state.score)).padStart(6, '0'), c - 6, y0 + 16, PAL.orange);
+  const fx = SPR.items_fx;
+  drawTextShadow(sctx, 'x' + String(state.tokens).padStart(2, '0'), c + 60, y0 + 16, PAL.cyan);
+  drawTextShadow(sctx, 'x' + state.lives, c - 100, y0 + 28, PAL.white);
+  drawTextShadow(sctx, 'TIME ' + String(Math.max(0, state.time)).padStart(3, '0'), c - 60, y0 + 28, state.time < 60 ? PAL.orange : PAL.yellow);
+  if (combo.n > 1) drawTextShadow(sctx, 'COMBO x' + combo.n, c + 40, y0 + 28, PAL.magenta);
+  else drawTextShadow(sctx, isMuted() ? 'MUTED' : 'LV 1', c + 60, y0 + 28, isMuted() ? PAL.orange : PAL.purple);
+  void fx;
+}
+function toggleScreenMode(force) {
+  roundMode = typeof force === 'boolean' ? force : !roundMode;
+  document.body.classList.toggle('round-mode', roundMode);
+  screen.width = roundMode ? ROUND : W; screen.height = roundMode ? ROUND : H;
+  sctx.imageSmoothingEnabled = false;
+  const btn = document.getElementById('screenToggle');
+  if (btn) btn.textContent = roundMode ? 'SCREEN: ROUND 466' : 'SCREEN: 480×320';
+  const mini = document.getElementById('screenToggleMini');
+  if (mini) mini.textContent = roundMode ? 'SCREEN: ROUND 466' : 'SCREEN: 480×320';
+  const model = document.querySelector('.bz-model');
+  if (model) model.textContent = roundMode ? 'SK8 SPL@ · ROUND AMOLED' : 'SK8 SPL@ · HANDHELD';
+  try { localStorage.setItem('sk8splat_screen', roundMode ? 'round' : 'wide'); } catch {}
+  layout();
 }
 
 /* --------------------------------------------------- BEZEL / SCALING */
@@ -1071,8 +1400,9 @@ const bezel = document.getElementById('bezel');
 function layout() {
   const bez = document.body.classList.contains('bezel-on');
   const bw = bez ? 250 : 0, bh = bez ? 70 : 0;
-  const availW = window.innerWidth - 8, availH = window.innerHeight - 8;
-  let s = Math.min(availW / (W + bw), availH / (H + bh));
+  const cw = roundMode ? ROUND : W, chh = roundMode ? ROUND : H;
+  const availW = window.innerWidth - 8, availH = window.innerHeight - 8 - (bez ? 0 : 28);
+  let s = Math.min(availW / (cw + bw), availH / (chh + bh));
   if (s >= 1) s = Math.floor(s);
   stage.style.transform = 'scale(' + s + ')';
 }
@@ -1083,9 +1413,10 @@ function bindBezelButtons() {
     const b = el.dataset.btn;
     const down = (e) => { e.preventDefault(); unlockAudio(); el.classList.add('pressed');
       if (b === 'bezel') { toggleBezel(); return; }
+      if (b === 'screen') { toggleScreenMode(); return; }
       if (b === 'mute') { toggleMute(); return; }
       touch[b] = true; touchPressed[b] = true; try { el.setPointerCapture(e.pointerId); } catch {} };
-    const up = (e) => { el.classList.remove('pressed'); if (b !== 'bezel' && b !== 'mute') touch[b] = false; };
+    const up = (e) => { el.classList.remove('pressed'); if (b !== 'bezel' && b !== 'mute' && b !== 'screen') touch[b] = false; };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
@@ -1096,9 +1427,13 @@ function bindBezelButtons() {
 }
 function toggleBezel() { document.body.classList.toggle('bezel-on'); layout(); try { localStorage.setItem('sk8splat_bezel', document.body.classList.contains('bezel-on') ? '1' : '0'); } catch {} }
 
-canvas.addEventListener('pointerdown', (e) => {
-  const r = canvas.getBoundingClientRect();
-  clickQueue.push({ x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) });
+screen.addEventListener('pointerdown', (e) => {
+  const r = screen.getBoundingClientRect();
+  if (roundMode) {
+    clickQueue.push({ x: (e.clientX - r.left) * (ROUND / r.width) - Math.round(ROUND / 2 - W / 2), y: (e.clientY - r.top) * (ROUND / r.height) - roundViewOY() });
+  } else {
+    clickQueue.push({ x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) });
+  }
   if (state.scene === 'pause') setScene('play');
 });
 
@@ -1106,6 +1441,9 @@ canvas.addEventListener('pointerdown', (e) => {
 async function boot() {
   try { if (localStorage.getItem('sk8splat_bezel') === '0') document.body.classList.remove('bezel-on'); } catch {}
   bindBezelButtons();
+  let savedScreen = null; try { savedScreen = localStorage.getItem('sk8splat_screen'); } catch {}
+  const q = new URLSearchParams(location.search).get('screen');
+  toggleScreenMode(q ? q === 'round' : savedScreen === 'round');
   layout();
   const [phy, lv, spr] = await Promise.all([loadJSON('./data/physics.json'), loadJSON('./data/level1.json'), loadSprites()]);
   PHY = phy; LEVEL = lv; SPR = spr.sheets; ART = spr;
@@ -1124,7 +1462,7 @@ async function boot() {
   window.SK8 = {
     state, get player() { return player; }, get enemies() { return enemies; }, get combo() { return combo; },
     sprites: spr.report, press: (a) => { touch[a] = true; touchPressed[a] = true; }, release: (a) => { touch[a] = false; },
-    hold: (a, v) => { touch[a] = v; }, scene: () => state.scene, level: LEVEL, physics: PHY,
+    hold: (a, v) => { touch[a] = v; }, highScores: () => highScores, round: () => roundMode, entry: () => entry, scene: () => state.scene, level: LEVEL, physics: PHY,
   };
   document.body.dataset.ready = '1';
 }

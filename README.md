@@ -102,3 +102,16 @@ Entity x,y are tile coordinates; y is the tile the object stands in.
 - Tile collision is grid based (solid / one-way / ramp / hazard flags), no floating geometry.
 - Art is palette-locked RGB565-exact by the Art Director, so sheets convert directly to RGB565.
 - SFX are simple square/triangle/noise sweeps that map to a small NES-style synth.
+
+## OG arcade high scores & name entry
+
+- Top 8 leaderboard persisted in `localStorage` (`sk8_splat_highscores_v1`), pre-seeded with CHPE / SQCH / SHFT / ALEN / DRIP. Each entry: `name` (up to 6 A-Z / 0-9), `skater`, `score`, `cleared`.
+- After Level Clear or Game Over, a score above 0 that makes the Top 8 opens the arcade name-entry screen: type A-Z / 0-9, Up/Down spin the letter, Left/Right move slot, Backspace / B back, Enter / Space / A / START save. The new row is highlighted `<NEW` in the HIGH SCORES table.
+- HUD shows `HI` next to `SCORE`. Title screen: `H` or SELECT flips to the HIGH SCORES table.
+
+## Screen modes: 480x320 | Round 466x466
+
+- `V` or the `SCREEN:` button toggles modes (remembered in `localStorage`; `?screen=round` forces round).
+- 480x320: landscape handheld layout (unchanged).
+- Round 466x466: the live view is clipped to a circle with a glowing neon ring and drips, the camera centres on the skater, the view is lifted so the ground sits near the middle, a compact HUD sits inside the top arc, and circular touch controls sit on the sides.
+- Backgrounds: Game Art Director v6 brightened / rich-detail pass on all 9 parallax background PNGs.

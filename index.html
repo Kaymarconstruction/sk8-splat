@@ -44,11 +44,23 @@
         <div class="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="pill small" data-btn="mute">MUTE</div>
         <div class="pill small" data-btn="bezel">BEZEL</div>
+        <div class="pill small" data-btn="screen" id="screenToggle" title="Toggle 480x320 / round 466x466 (V)">SCREEN: 480×320</div>
       </div>
     </div>
   </div>
 </div>
-<button id="bezelToggle" title="Show/hide handheld bezel">BEZEL</button>
+<div id="roundPad" aria-hidden="true">
+  <div class="rbtn rl" data-btn="left">&#9664;</div>
+  <div class="rbtn rr" data-btn="right">&#9654;</div>
+  <div class="rbtn ru" data-btn="up">&#9650;</div>
+  <div class="rbtn rd" data-btn="down">&#9660;</div>
+  <div class="rbtn rb" data-btn="splat">B</div>
+  <div class="rbtn ra" data-btn="ollie">A</div>
+</div>
+<div id="miniBar">
+  <button id="bezelToggle" title="Show/hide handheld bezel">BEZEL</button>
+  <button id="screenToggleMini" data-btn="screen" title="Toggle 480x320 / round 466x466 (V)">SCREEN: 480×320</button>
+</div>
 <script type="module" src="./src/game.js"></script>
 </body>
 </html>
