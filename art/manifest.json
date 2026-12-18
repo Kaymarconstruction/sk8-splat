@@ -1,0 +1,2297 @@
+{
+  "game": "Sk8 Spl@ (Skate Splat)",
+  "brand": "Chipee Originals",
+  "level": "Level 1 - Neon Concrete / Midnight Skatepark",
+  "generated": "2026-12-18",
+  "revision": "v3 - reference-matched 48x48 skaters generated from Mark reference, glossy outlined drips",
+  "skaterFrame": {
+    "width": 48,
+    "height": 48,
+    "anchor": {
+      "x": 24,
+      "y": 47
+    }
+  },
+  "nativeResolution": [
+    480,
+    320
+  ],
+  "tileSize": 16,
+  "grid": [
+    30,
+    20
+  ],
+  "colorFormat": "RGBA PNG, palette-locked; every opaque pixel is one of the 34 locked colours, each exactly representable in RGB565",
+  "scaling": "nearest-neighbour only (HTML5: imageSmoothingEnabled = false)",
+  "palette": [
+    {
+      "index": 0,
+      "name": "void",
+      "hex": "#000000",
+      "rgb565": "0x0000",
+      "role": "True-black blacklight background; sky layer fill; RGB565 colour key"
+    },
+    {
+      "index": 1,
+      "name": "ink",
+      "hex": "#080410",
+      "rgb565": "0x0822",
+      "role": "1px outlines, deep interior lines"
+    },
+    {
+      "index": 2,
+      "name": "night_deep",
+      "hex": "#100821",
+      "rgb565": "0x1044",
+      "role": "Darkest sky/nebula wisp, distant shadow"
+    },
+    {
+      "index": 3,
+      "name": "night_violet",
+      "hex": "#21104A",
+      "rgb565": "0x2089",
+      "role": "Nebula wisp mid, far skyline silhouette"
+    },
+    {
+      "index": 4,
+      "name": "uv_deep",
+      "hex": "#39107B",
+      "rgb565": "0x388F",
+      "role": "Shadow side of purple; mid skyline; shroom stem shade"
+    },
+    {
+      "index": 5,
+      "name": "uv_purple",
+      "hex": "#6B1CD6",
+      "rgb565": "0x68FA",
+      "role": "Ultraviolet purple base: mushrooms, planets, beanie purple"
+    },
+    {
+      "index": 6,
+      "name": "uv_bright",
+      "hex": "#9C4DFF",
+      "rgb565": "0x9A7F",
+      "role": "Purple highlight / glow"
+    },
+    {
+      "index": 7,
+      "name": "magenta_deep",
+      "hex": "#8C085A",
+      "rgb565": "0x884B",
+      "role": "Magenta shadow"
+    },
+    {
+      "index": 8,
+      "name": "hot_magenta",
+      "hex": "#FF2CB5",
+      "rgb565": "0xF976",
+      "role": "Hot magenta neon: drips, windows, logo"
+    },
+    {
+      "index": 9,
+      "name": "magenta_light",
+      "hex": "#FF79DE",
+      "rgb565": "0xFBDB",
+      "role": "Magenta highlight / rainbow drip"
+    },
+    {
+      "index": 10,
+      "name": "orange_deep",
+      "hex": "#AD3800",
+      "rgb565": "0xA9C0",
+      "role": "Orange shadow; traffic cone shade"
+    },
+    {
+      "index": 11,
+      "name": "tangerine",
+      "hex": "#FF7918",
+      "rgb565": "0xFBC3",
+      "role": "Tangerine neon: traffic cone, drips, board deck"
+    },
+    {
+      "index": 12,
+      "name": "orange_light",
+      "hex": "#FFB242",
+      "rgb565": "0xFD88",
+      "role": "Orange highlight / rainbow drip"
+    },
+    {
+      "index": 13,
+      "name": "lime_deep",
+      "hex": "#297900",
+      "rgb565": "0x2BC0",
+      "role": "Lime shadow; slime puddle base"
+    },
+    {
+      "index": 14,
+      "name": "acid_lime",
+      "hex": "#8CFF18",
+      "rgb565": "0x8FE3",
+      "role": "Acid lime neon: slime, drips, splat"
+    },
+    {
+      "index": 15,
+      "name": "lime_glow",
+      "hex": "#CEFF6B",
+      "rgb565": "0xCFED",
+      "role": "Glowing eye core; lime highlight"
+    },
+    {
+      "index": 16,
+      "name": "cyan_deep",
+      "hex": "#00698C",
+      "rgb565": "0x0351",
+      "role": "Cyan shadow"
+    },
+    {
+      "index": 17,
+      "name": "electric_cyan",
+      "hex": "#18E7FF",
+      "rgb565": "0x1F3F",
+      "role": "Electric cyan neon: rails, windows, drips"
+    },
+    {
+      "index": 18,
+      "name": "cyan_glow",
+      "hex": "#9CF7FF",
+      "rgb565": "0x9FBF",
+      "role": "Cyan highlight; star cores"
+    },
+    {
+      "index": 19,
+      "name": "yellow_gold",
+      "hex": "#FFEB39",
+      "rgb565": "0xFF47",
+      "role": "Gold: 1UP star, checkpoint, ? block mark, beanie stripe"
+    },
+    {
+      "index": 20,
+      "name": "bone",
+      "hex": "#F7F3E7",
+      "rgb565": "0xF79C",
+      "role": "Skull white, moon, brightest highlights, HUD text"
+    },
+    {
+      "index": 21,
+      "name": "bone_shade",
+      "hex": "#BDBAAD",
+      "rgb565": "0xBDD5",
+      "role": "Skull/bone shading, grey stars"
+    },
+    {
+      "index": 22,
+      "name": "fur_dark",
+      "hex": "#392010",
+      "rgb565": "0x3902",
+      "role": "Squatch fur shadow"
+    },
+    {
+      "index": 23,
+      "name": "fur_brown",
+      "hex": "#7B4521",
+      "rgb565": "0x7A24",
+      "role": "Squatch fur base"
+    },
+    {
+      "index": 24,
+      "name": "fur_mid",
+      "hex": "#AD6529",
+      "rgb565": "0xAB25",
+      "role": "Squatch fur mid"
+    },
+    {
+      "index": 25,
+      "name": "fur_light",
+      "hex": "#D68A42",
+      "rgb565": "0xD448",
+      "role": "Squatch fur highlight"
+    },
+    {
+      "index": 26,
+      "name": "face_dark",
+      "hex": "#292831",
+      "rgb565": "0x2946",
+      "role": "Squatch face, dark hoodies, boombox body"
+    },
+    {
+      "index": 27,
+      "name": "alien_dark",
+      "hex": "#183829",
+      "rgb565": "0x19C5",
+      "role": "Alien skin shadow / charcoal-green"
+    },
+    {
+      "index": 28,
+      "name": "alien_mid",
+      "hex": "#396942",
+      "rgb565": "0x3B48",
+      "role": "Alien skin base"
+    },
+    {
+      "index": 29,
+      "name": "concrete_dark",
+      "hex": "#181821",
+      "rgb565": "0x18C4",
+      "role": "Concrete shadow, ground body"
+    },
+    {
+      "index": 30,
+      "name": "concrete_mid",
+      "hex": "#31344A",
+      "rgb565": "0x31A9",
+      "role": "Concrete base"
+    },
+    {
+      "index": 31,
+      "name": "concrete_light",
+      "hex": "#5A597B",
+      "rgb565": "0x5ACF",
+      "role": "Concrete top surface / edge light"
+    },
+    {
+      "index": 32,
+      "name": "peach_face",
+      "hex": "#F7B27B",
+      "rgb565": "0xF58F",
+      "role": "Squatch warm peach-tan face (v3, from Mark's reference)"
+    },
+    {
+      "index": 33,
+      "name": "silver",
+      "hex": "#DEDBE7",
+      "rgb565": "0xDEDC",
+      "role": "Headphone silver / cool grey highlight (v3)"
+    }
+  ],
+  "conventions": {
+    "frameIndexFormat": "strips use flat frame indices; grids use [col, row]",
+    "pivot": "anchor is pixels from the top-left of the frame",
+    "facing": "all characters drawn facing right"
+  },
+  "parallax": [
+    {
+      "file": "bg_layer0_sky.png",
+      "scrollFactor": 0.0
+    },
+    {
+      "file": "bg_layer1_skyline.png",
+      "scrollFactor": 0.25
+    },
+    {
+      "file": "bg_layer2_skatepark.png",
+      "scrollFactor": 0.5
+    }
+  ],
+  "dropInSheets": [
+    "tileset.png",
+    "squatch.png",
+    "dead_shift.png",
+    "alien.png",
+    "enemies.png",
+    "items_fx.png",
+    "bg_layer0_sky.png",
+    "bg_layer1_skyline.png",
+    "bg_layer2_skatepark.png",
+    "hud_ui.png",
+    "logo_sk8_splat.png"
+  ],
+  "assets": {
+    "squatch.png": {
+      "type": "skater_strip",
+      "subject": "squatch",
+      "dropIn": true,
+      "dimensions": [
+        768,
+        48
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 16,
+      "rows": 1,
+      "frameCount": 16,
+      "layout": "horizontal strip",
+      "facing": "right (flip horizontally for left)",
+      "anchor": {
+        "x": 24,
+        "y": 47,
+        "origin": "top-left of frame",
+        "note": "bottom-centre, on the skateboard wheel bottoms"
+      },
+      "drawOffsetFromLegacy32": {
+        "x": -8,
+        "y": -16,
+        "note": "if code placed 32x32 frames at (centre-16, feet-32), place 48x48 frames at (centre-24, feet-48)"
+      },
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1
+          ],
+          "frameCount": 2,
+          "fps": 3,
+          "loop": true
+        },
+        "skate": {
+          "frames": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "frameCount": 4,
+          "fps": 10,
+          "loop": true
+        },
+        "ollie_up": {
+          "frames": [
+            6,
+            7
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "frames": [
+            8
+          ],
+          "frameCount": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "grind": {
+          "frames": [
+            9,
+            10
+          ],
+          "frameCount": 2,
+          "fps": 8,
+          "loop": true
+        },
+        "throw": {
+          "frames": [
+            11,
+            12
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            13
+          ],
+          "frameCount": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "win": {
+          "frames": [
+            14,
+            15
+          ],
+          "frameCount": 2,
+          "fps": 4,
+          "loop": true
+        }
+      }
+    },
+    "dead_shift.png": {
+      "type": "skater_strip",
+      "subject": "dead_shift",
+      "dropIn": true,
+      "dimensions": [
+        768,
+        48
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 16,
+      "rows": 1,
+      "frameCount": 16,
+      "layout": "horizontal strip",
+      "facing": "right (flip horizontally for left)",
+      "anchor": {
+        "x": 24,
+        "y": 47,
+        "origin": "top-left of frame",
+        "note": "bottom-centre, on the skateboard wheel bottoms"
+      },
+      "drawOffsetFromLegacy32": {
+        "x": -8,
+        "y": -16,
+        "note": "if code placed 32x32 frames at (centre-16, feet-32), place 48x48 frames at (centre-24, feet-48)"
+      },
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1
+          ],
+          "frameCount": 2,
+          "fps": 3,
+          "loop": true
+        },
+        "skate": {
+          "frames": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "frameCount": 4,
+          "fps": 10,
+          "loop": true
+        },
+        "ollie_up": {
+          "frames": [
+            6,
+            7
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "frames": [
+            8
+          ],
+          "frameCount": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "grind": {
+          "frames": [
+            9,
+            10
+          ],
+          "frameCount": 2,
+          "fps": 8,
+          "loop": true
+        },
+        "throw": {
+          "frames": [
+            11,
+            12
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            13
+          ],
+          "frameCount": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "win": {
+          "frames": [
+            14,
+            15
+          ],
+          "frameCount": 2,
+          "fps": 4,
+          "loop": true
+        }
+      }
+    },
+    "alien.png": {
+      "type": "skater_strip",
+      "subject": "alien",
+      "dropIn": true,
+      "dimensions": [
+        768,
+        48
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 16,
+      "rows": 1,
+      "frameCount": 16,
+      "layout": "horizontal strip",
+      "facing": "right (flip horizontally for left)",
+      "anchor": {
+        "x": 24,
+        "y": 47,
+        "origin": "top-left of frame",
+        "note": "bottom-centre, on the skateboard wheel bottoms"
+      },
+      "drawOffsetFromLegacy32": {
+        "x": -8,
+        "y": -16,
+        "note": "if code placed 32x32 frames at (centre-16, feet-32), place 48x48 frames at (centre-24, feet-48)"
+      },
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1
+          ],
+          "frameCount": 2,
+          "fps": 3,
+          "loop": true
+        },
+        "skate": {
+          "frames": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "frameCount": 4,
+          "fps": 10,
+          "loop": true
+        },
+        "ollie_up": {
+          "frames": [
+            6,
+            7
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "frames": [
+            8
+          ],
+          "frameCount": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "grind": {
+          "frames": [
+            9,
+            10
+          ],
+          "frameCount": 2,
+          "fps": 8,
+          "loop": true
+        },
+        "throw": {
+          "frames": [
+            11,
+            12
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            13
+          ],
+          "frameCount": 1,
+          "fps": 1,
+          "loop": false
+        },
+        "win": {
+          "frames": [
+            14,
+            15
+          ],
+          "frameCount": 2,
+          "fps": 4,
+          "loop": true
+        }
+      }
+    },
+    "skater_squatch.png": {
+      "type": "skater_expanded",
+      "subject": "squatch",
+      "dropIn": false,
+      "dimensions": [
+        288,
+        336
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 6,
+      "rows": 7,
+      "facing": "right",
+      "anchor": {
+        "x": 24,
+        "y": 47
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "push": {
+          "row": 1,
+          "frames": 6,
+          "fps": 10,
+          "loop": true
+        },
+        "crouch": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "ollie": {
+          "row": 3,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        "kickflip": {
+          "row": 4,
+          "frames": 6,
+          "fps": 14,
+          "loop": false
+        },
+        "splat_throw": {
+          "row": 5,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        "hit_bail": {
+          "row": 6,
+          "frames": 4,
+          "fps": 8,
+          "loop": false
+        }
+      },
+      "note": "Full animation set for ESP32 / full-game builds; the prototype uses the 768x48 strip."
+    },
+    "skater_deadshift.png": {
+      "type": "skater_expanded",
+      "subject": "dead_shift",
+      "dropIn": false,
+      "dimensions": [
+        288,
+        336
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 6,
+      "rows": 7,
+      "facing": "right",
+      "anchor": {
+        "x": 24,
+        "y": 47
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "push": {
+          "row": 1,
+          "frames": 6,
+          "fps": 10,
+          "loop": true
+        },
+        "crouch": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "ollie": {
+          "row": 3,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        "kickflip": {
+          "row": 4,
+          "frames": 6,
+          "fps": 14,
+          "loop": false
+        },
+        "splat_throw": {
+          "row": 5,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        "hit_bail": {
+          "row": 6,
+          "frames": 4,
+          "fps": 8,
+          "loop": false
+        }
+      },
+      "note": "Full animation set for ESP32 / full-game builds; the prototype uses the 768x48 strip."
+    },
+    "skater_alien.png": {
+      "type": "skater_expanded",
+      "subject": "alien",
+      "dropIn": false,
+      "dimensions": [
+        288,
+        336
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 6,
+      "rows": 7,
+      "facing": "right",
+      "anchor": {
+        "x": 24,
+        "y": 47
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "push": {
+          "row": 1,
+          "frames": 6,
+          "fps": 10,
+          "loop": true
+        },
+        "crouch": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "ollie": {
+          "row": 3,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        "kickflip": {
+          "row": 4,
+          "frames": 6,
+          "fps": 14,
+          "loop": false
+        },
+        "splat_throw": {
+          "row": 5,
+          "frames": 4,
+          "fps": 12,
+          "loop": false
+        },
+        "hit_bail": {
+          "row": 6,
+          "frames": 4,
+          "fps": 8,
+          "loop": false
+        }
+      },
+      "note": "Full animation set for ESP32 / full-game builds; the prototype uses the 768x48 strip."
+    },
+    "enemies.png": {
+      "type": "enemies",
+      "dropIn": true,
+      "dimensions": [
+        72,
+        72
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "cols": 3,
+      "rows": 3,
+      "anchor": {
+        "x": 12,
+        "y": 23,
+        "note": "bottom-centre; cop_drone hovers so its art sits above the anchor"
+      },
+      "subjects": {
+        "cone_creep": {
+          "row": 0,
+          "displayName": "Neon Traffic Cone Creep",
+          "move": {
+            "frames": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ]
+            ],
+            "fps": 6,
+            "loop": true
+          },
+          "splatted": {
+            "frames": [
+              [
+                2,
+                0
+              ]
+            ],
+            "frameCount": 1
+          }
+        },
+        "slime_hop": {
+          "row": 1,
+          "displayName": "Cosmic Shroom Hopper",
+          "move": {
+            "frames": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            "fps": 6,
+            "loop": true
+          },
+          "splatted": {
+            "frames": [
+              [
+                2,
+                1
+              ]
+            ],
+            "frameCount": 1
+          }
+        },
+        "cop_drone": {
+          "row": 2,
+          "displayName": "Static Boombox Drone",
+          "move": {
+            "frames": [
+              [
+                0,
+                2
+              ],
+              [
+                1,
+                2
+              ]
+            ],
+            "fps": 5,
+            "loop": true
+          },
+          "splatted": {
+            "frames": [
+              [
+                2,
+                2
+              ]
+            ],
+            "frameCount": 1
+          }
+        }
+      },
+      "frameIndexFormat": "[col, row]"
+    },
+    "enemy_cone_creep.png": {
+      "type": "enemy_expanded",
+      "subject": "cone_creep",
+      "displayName": "Neon Traffic Cone Creep",
+      "dropIn": false,
+      "dimensions": [
+        96,
+        72
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "cols": 4,
+      "rows": 3,
+      "anchor": {
+        "x": 12,
+        "y": 23
+      },
+      "animations": {
+        "patrol": {
+          "row": 0,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 1,
+          "frames": 2,
+          "fps": 6,
+          "loop": false
+        },
+        "splatted": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "enemy_shroom_hopper.png": {
+      "type": "enemy_expanded",
+      "subject": "slime_hop",
+      "displayName": "Cosmic Shroom Hopper",
+      "dropIn": false,
+      "dimensions": [
+        96,
+        72
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "cols": 4,
+      "rows": 3,
+      "anchor": {
+        "x": 12,
+        "y": 23
+      },
+      "animations": {
+        "patrol": {
+          "row": 0,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 1,
+          "frames": 2,
+          "fps": 6,
+          "loop": false
+        },
+        "splatted": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "enemy_boombox_bot.png": {
+      "type": "enemy_expanded",
+      "subject": "cop_drone",
+      "displayName": "Static Boombox Drone",
+      "dropIn": false,
+      "dimensions": [
+        96,
+        72
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "cols": 4,
+      "rows": 3,
+      "anchor": {
+        "x": 12,
+        "y": 23
+      },
+      "animations": {
+        "patrol": {
+          "row": 0,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 1,
+          "frames": 2,
+          "fps": 6,
+          "loop": false
+        },
+        "splatted": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "items_fx.png": {
+      "type": "items_fx",
+      "dropIn": true,
+      "dimensions": [
+        64,
+        64
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 4,
+      "rows": 4,
+      "anchor": {
+        "x": 8,
+        "y": 8,
+        "note": "centre; splat_decal sits on the surface, anchor bottom-centre (8, 15)"
+      },
+      "animations": {
+        "drip_token": {
+          "row": 0,
+          "frames": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "frameCount": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "splat_projectile": {
+          "row": 1,
+          "frames": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "frameCount": 4,
+          "fps": 12,
+          "loop": true
+        },
+        "powerup_mega_drip": {
+          "row": 2,
+          "frames": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "frameCount": 2,
+          "fps": 4,
+          "loop": true,
+          "note": "spray can"
+        },
+        "splat_burst": {
+          "row": 2,
+          "frames": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "frameCount": 2,
+          "fps": 12,
+          "loop": false
+        },
+        "splat_decal": {
+          "row": 3,
+          "frames": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ],
+          "frameCount": 3,
+          "fps": 0,
+          "loop": false,
+          "note": "3 static variants"
+        },
+        "1up_star": {
+          "row": 3,
+          "frames": [
+            [
+              3,
+              3
+            ]
+          ],
+          "frameCount": 1,
+          "fps": 0,
+          "loop": false
+        }
+      },
+      "frameIndexFormat": "[col, row]"
+    },
+    "fx_splat_drip.png": {
+      "type": "fx_expanded",
+      "dropIn": false,
+      "dimensions": [
+        64,
+        48
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 4,
+      "rows": 3,
+      "anchor": {
+        "x": 8,
+        "y": 8
+      },
+      "animations": {
+        "projectile": {
+          "row": 0,
+          "frames": 4,
+          "fps": 12,
+          "loop": true
+        },
+        "burst": {
+          "row": 1,
+          "frames": 4,
+          "fps": 14,
+          "loop": false,
+          "note": "burst sheet has 2 drawn stages; frames 2-3 repeat frame 1"
+        },
+        "decal": {
+          "row": 2,
+          "frames": 4,
+          "fps": 0,
+          "loop": false,
+          "note": "3 variants; frame 3 repeats variant 2"
+        }
+      }
+    },
+    "items_collectibles.png": {
+      "type": "items_expanded",
+      "dropIn": false,
+      "dimensions": [
+        64,
+        64
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 4,
+      "rows": 4,
+      "anchor": {
+        "x": 8,
+        "y": 8
+      },
+      "animations": {
+        "drip_token": {
+          "row": 0,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "powerup_splat_can": {
+          "row": 1,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "powerup_drip_beanie": {
+          "row": 2,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "powerup_1up_star": {
+          "row": 3,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    "tileset.png": {
+      "type": "tileset",
+      "dropIn": true,
+      "dimensions": [
+        128,
+        96
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 8,
+      "rows": 6,
+      "tileCount": 48,
+      "namedTileCount": 42,
+      "anchor": {
+        "x": 0,
+        "y": 0,
+        "note": "top-left of tile"
+      },
+      "tiles": {
+        "ground_top_left": {
+          "index": 0,
+          "col": 0,
+          "row": 0,
+          "x": 0,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_top": {
+          "index": 1,
+          "col": 1,
+          "row": 0,
+          "x": 16,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "neon_drip_top": {
+          "index": 2,
+          "col": 2,
+          "row": 0,
+          "x": 32,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_top_right": {
+          "index": 3,
+          "col": 3,
+          "row": 0,
+          "x": 48,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_mid_left": {
+          "index": 4,
+          "col": 4,
+          "row": 0,
+          "x": 64,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_fill": {
+          "index": 5,
+          "col": 5,
+          "row": 0,
+          "x": 80,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_mid_right": {
+          "index": 6,
+          "col": 6,
+          "row": 0,
+          "x": 96,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_bottom": {
+          "index": 7,
+          "col": 7,
+          "row": 0,
+          "x": 112,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "dripping_ledge_left": {
+          "index": 8,
+          "col": 0,
+          "row": 1,
+          "x": 0,
+          "y": 16,
+          "solid": true,
+          "kind": "platform"
+        },
+        "dripping_ledge": {
+          "index": 9,
+          "col": 1,
+          "row": 1,
+          "x": 16,
+          "y": 16,
+          "solid": true,
+          "kind": "platform"
+        },
+        "drip_question_block_0": {
+          "index": 10,
+          "col": 2,
+          "row": 1,
+          "x": 32,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "drip_question_block_1": {
+          "index": 11,
+          "col": 3,
+          "row": 1,
+          "x": 48,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "drip_question_block_2": {
+          "index": 12,
+          "col": 4,
+          "row": 1,
+          "x": 64,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "drip_question_block_3": {
+          "index": 13,
+          "col": 5,
+          "row": 1,
+          "x": 80,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "used_block": {
+          "index": 14,
+          "col": 6,
+          "row": 1,
+          "x": 96,
+          "y": 16,
+          "solid": true,
+          "kind": "solid"
+        },
+        "breakable_block": {
+          "index": 15,
+          "col": 7,
+          "row": 1,
+          "x": 112,
+          "y": 16,
+          "solid": true,
+          "kind": "breakable"
+        },
+        "breakable_block_cracked": {
+          "index": 16,
+          "col": 0,
+          "row": 2,
+          "x": 0,
+          "y": 32,
+          "solid": true,
+          "kind": "breakable"
+        },
+        "rail_start": {
+          "index": 17,
+          "col": 1,
+          "row": 2,
+          "x": 16,
+          "y": 32,
+          "solid": false,
+          "kind": "grind"
+        },
+        "rail_mid": {
+          "index": 18,
+          "col": 2,
+          "row": 2,
+          "x": 32,
+          "y": 32,
+          "solid": false,
+          "kind": "grind"
+        },
+        "rail_end": {
+          "index": 19,
+          "col": 3,
+          "row": 2,
+          "x": 48,
+          "y": 32,
+          "solid": false,
+          "kind": "grind"
+        },
+        "ramp_slope_left": {
+          "index": 20,
+          "col": 4,
+          "row": 2,
+          "x": 64,
+          "y": 32,
+          "solid": true,
+          "kind": "slope"
+        },
+        "ramp_slope_right": {
+          "index": 21,
+          "col": 5,
+          "row": 2,
+          "x": 80,
+          "y": 32,
+          "solid": true,
+          "kind": "slope"
+        },
+        "hazard_slime_0": {
+          "index": 22,
+          "col": 6,
+          "row": 2,
+          "x": 96,
+          "y": 32,
+          "solid": false,
+          "kind": "hazard"
+        },
+        "hazard_slime_1": {
+          "index": 23,
+          "col": 7,
+          "row": 2,
+          "x": 112,
+          "y": 32,
+          "solid": false,
+          "kind": "hazard"
+        },
+        "hazard_spikes": {
+          "index": 24,
+          "col": 0,
+          "row": 3,
+          "x": 0,
+          "y": 48,
+          "solid": false,
+          "kind": "hazard"
+        },
+        "checkpoint_inactive": {
+          "index": 25,
+          "col": 1,
+          "row": 3,
+          "x": 16,
+          "y": 48,
+          "solid": false,
+          "kind": "checkpoint"
+        },
+        "checkpoint_active": {
+          "index": 26,
+          "col": 2,
+          "row": 3,
+          "x": 32,
+          "y": 48,
+          "solid": false,
+          "kind": "checkpoint"
+        },
+        "portal_0": {
+          "index": 27,
+          "col": 3,
+          "row": 3,
+          "x": 48,
+          "y": 48,
+          "solid": false,
+          "kind": "portal"
+        },
+        "portal_1": {
+          "index": 28,
+          "col": 4,
+          "row": 3,
+          "x": 64,
+          "y": 48,
+          "solid": false,
+          "kind": "portal"
+        },
+        "streetlamp_top": {
+          "index": 29,
+          "col": 5,
+          "row": 3,
+          "x": 80,
+          "y": 48,
+          "solid": false,
+          "kind": "decor"
+        },
+        "streetlamp_post": {
+          "index": 30,
+          "col": 6,
+          "row": 3,
+          "x": 96,
+          "y": 48,
+          "solid": false,
+          "kind": "decor"
+        },
+        "streetlamp_base": {
+          "index": 31,
+          "col": 7,
+          "row": 3,
+          "x": 112,
+          "y": 48,
+          "solid": false,
+          "kind": "decor"
+        },
+        "milk_crate": {
+          "index": 32,
+          "col": 0,
+          "row": 4,
+          "x": 0,
+          "y": 64,
+          "solid": true,
+          "kind": "solid"
+        },
+        "mushroom_cluster": {
+          "index": 33,
+          "col": 1,
+          "row": 4,
+          "x": 16,
+          "y": 64,
+          "solid": false,
+          "kind": "decor"
+        },
+        "neon_arrow_right": {
+          "index": 34,
+          "col": 2,
+          "row": 4,
+          "x": 32,
+          "y": 64,
+          "solid": false,
+          "kind": "decor"
+        },
+        "neon_arrow_left": {
+          "index": 35,
+          "col": 3,
+          "row": 4,
+          "x": 48,
+          "y": 64,
+          "solid": false,
+          "kind": "decor"
+        },
+        "platform_left": {
+          "index": 36,
+          "col": 4,
+          "row": 4,
+          "x": 64,
+          "y": 64,
+          "solid": true,
+          "kind": "platform"
+        },
+        "platform_mid": {
+          "index": 37,
+          "col": 5,
+          "row": 4,
+          "x": 80,
+          "y": 64,
+          "solid": true,
+          "kind": "platform"
+        },
+        "platform_right": {
+          "index": 38,
+          "col": 6,
+          "row": 4,
+          "x": 96,
+          "y": 64,
+          "solid": true,
+          "kind": "platform"
+        },
+        "graffiti_wall": {
+          "index": 39,
+          "col": 7,
+          "row": 4,
+          "x": 112,
+          "y": 64,
+          "solid": true,
+          "kind": "solid"
+        },
+        "slime_drip_hang": {
+          "index": 40,
+          "col": 0,
+          "row": 5,
+          "x": 0,
+          "y": 80,
+          "solid": false,
+          "kind": "decor"
+        },
+        "empty": {
+          "index": 41,
+          "col": 1,
+          "row": 5,
+          "x": 16,
+          "y": 80,
+          "solid": false,
+          "kind": "empty"
+        }
+      },
+      "aliases": {
+        "ground": "ground_top",
+        "question_block": "drip_question_block_0",
+        "?_drip_block": "drip_question_block_0",
+        "breakable": "breakable_block",
+        "used_block": "used_block",
+        "rail_start": "rail_start",
+        "rail_mid": "rail_mid",
+        "rail_end": "rail_end",
+        "ramp_left": "ramp_slope_left",
+        "ramp_right": "ramp_slope_right",
+        "hazard_spikes": "hazard_spikes",
+        "checkpoint": "checkpoint_inactive",
+        "portal": "portal_0",
+        "neon_drip_top": "neon_drip_top"
+      },
+      "animations": {
+        "drip_question_block": {
+          "tiles": [
+            "drip_question_block_0",
+            "drip_question_block_1",
+            "drip_question_block_2",
+            "drip_question_block_3"
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "hazard_slime": {
+          "tiles": [
+            "hazard_slime_0",
+            "hazard_slime_1"
+          ],
+          "fps": 4,
+          "loop": true
+        },
+        "portal": {
+          "tiles": [
+            "portal_0",
+            "portal_1"
+          ],
+          "fps": 6,
+          "loop": true
+        }
+      },
+      "collisionHints": {
+        "rail_grind_surface_y": 5,
+        "slope_left": "ramp_slope_left rises toward the right",
+        "slope_right": "ramp_slope_right rises toward the left",
+        "oneWayPlatforms": [
+          "dripping_ledge_left",
+          "dripping_ledge",
+          "platform_left",
+          "platform_mid",
+          "platform_right"
+        ]
+      }
+    },
+    "tileset_neon_concrete.png": {
+      "type": "tileset",
+      "dropIn": false,
+      "dimensions": [
+        128,
+        96
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 8,
+      "rows": 6,
+      "tileCount": 48,
+      "namedTileCount": 42,
+      "anchor": {
+        "x": 0,
+        "y": 0,
+        "note": "top-left of tile"
+      },
+      "tiles": {
+        "ground_top_left": {
+          "index": 0,
+          "col": 0,
+          "row": 0,
+          "x": 0,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_top": {
+          "index": 1,
+          "col": 1,
+          "row": 0,
+          "x": 16,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "neon_drip_top": {
+          "index": 2,
+          "col": 2,
+          "row": 0,
+          "x": 32,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_top_right": {
+          "index": 3,
+          "col": 3,
+          "row": 0,
+          "x": 48,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_mid_left": {
+          "index": 4,
+          "col": 4,
+          "row": 0,
+          "x": 64,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_fill": {
+          "index": 5,
+          "col": 5,
+          "row": 0,
+          "x": 80,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_mid_right": {
+          "index": 6,
+          "col": 6,
+          "row": 0,
+          "x": 96,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "ground_bottom": {
+          "index": 7,
+          "col": 7,
+          "row": 0,
+          "x": 112,
+          "y": 0,
+          "solid": true,
+          "kind": "solid"
+        },
+        "dripping_ledge_left": {
+          "index": 8,
+          "col": 0,
+          "row": 1,
+          "x": 0,
+          "y": 16,
+          "solid": true,
+          "kind": "platform"
+        },
+        "dripping_ledge": {
+          "index": 9,
+          "col": 1,
+          "row": 1,
+          "x": 16,
+          "y": 16,
+          "solid": true,
+          "kind": "platform"
+        },
+        "drip_question_block_0": {
+          "index": 10,
+          "col": 2,
+          "row": 1,
+          "x": 32,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "drip_question_block_1": {
+          "index": 11,
+          "col": 3,
+          "row": 1,
+          "x": 48,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "drip_question_block_2": {
+          "index": 12,
+          "col": 4,
+          "row": 1,
+          "x": 64,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "drip_question_block_3": {
+          "index": 13,
+          "col": 5,
+          "row": 1,
+          "x": 80,
+          "y": 16,
+          "solid": true,
+          "kind": "question"
+        },
+        "used_block": {
+          "index": 14,
+          "col": 6,
+          "row": 1,
+          "x": 96,
+          "y": 16,
+          "solid": true,
+          "kind": "solid"
+        },
+        "breakable_block": {
+          "index": 15,
+          "col": 7,
+          "row": 1,
+          "x": 112,
+          "y": 16,
+          "solid": true,
+          "kind": "breakable"
+        },
+        "breakable_block_cracked": {
+          "index": 16,
+          "col": 0,
+          "row": 2,
+          "x": 0,
+          "y": 32,
+          "solid": true,
+          "kind": "breakable"
+        },
+        "rail_start": {
+          "index": 17,
+          "col": 1,
+          "row": 2,
+          "x": 16,
+          "y": 32,
+          "solid": false,
+          "kind": "grind"
+        },
+        "rail_mid": {
+          "index": 18,
+          "col": 2,
+          "row": 2,
+          "x": 32,
+          "y": 32,
+          "solid": false,
+          "kind": "grind"
+        },
+        "rail_end": {
+          "index": 19,
+          "col": 3,
+          "row": 2,
+          "x": 48,
+          "y": 32,
+          "solid": false,
+          "kind": "grind"
+        },
+        "ramp_slope_left": {
+          "index": 20,
+          "col": 4,
+          "row": 2,
+          "x": 64,
+          "y": 32,
+          "solid": true,
+          "kind": "slope"
+        },
+        "ramp_slope_right": {
+          "index": 21,
+          "col": 5,
+          "row": 2,
+          "x": 80,
+          "y": 32,
+          "solid": true,
+          "kind": "slope"
+        },
+        "hazard_slime_0": {
+          "index": 22,
+          "col": 6,
+          "row": 2,
+          "x": 96,
+          "y": 32,
+          "solid": false,
+          "kind": "hazard"
+        },
+        "hazard_slime_1": {
+          "index": 23,
+          "col": 7,
+          "row": 2,
+          "x": 112,
+          "y": 32,
+          "solid": false,
+          "kind": "hazard"
+        },
+        "hazard_spikes": {
+          "index": 24,
+          "col": 0,
+          "row": 3,
+          "x": 0,
+          "y": 48,
+          "solid": false,
+          "kind": "hazard"
+        },
+        "checkpoint_inactive": {
+          "index": 25,
+          "col": 1,
+          "row": 3,
+          "x": 16,
+          "y": 48,
+          "solid": false,
+          "kind": "checkpoint"
+        },
+        "checkpoint_active": {
+          "index": 26,
+          "col": 2,
+          "row": 3,
+          "x": 32,
+          "y": 48,
+          "solid": false,
+          "kind": "checkpoint"
+        },
+        "portal_0": {
+          "index": 27,
+          "col": 3,
+          "row": 3,
+          "x": 48,
+          "y": 48,
+          "solid": false,
+          "kind": "portal"
+        },
+        "portal_1": {
+          "index": 28,
+          "col": 4,
+          "row": 3,
+          "x": 64,
+          "y": 48,
+          "solid": false,
+          "kind": "portal"
+        },
+        "streetlamp_top": {
+          "index": 29,
+          "col": 5,
+          "row": 3,
+          "x": 80,
+          "y": 48,
+          "solid": false,
+          "kind": "decor"
+        },
+        "streetlamp_post": {
+          "index": 30,
+          "col": 6,
+          "row": 3,
+          "x": 96,
+          "y": 48,
+          "solid": false,
+          "kind": "decor"
+        },
+        "streetlamp_base": {
+          "index": 31,
+          "col": 7,
+          "row": 3,
+          "x": 112,
+          "y": 48,
+          "solid": false,
+          "kind": "decor"
+        },
+        "milk_crate": {
+          "index": 32,
+          "col": 0,
+          "row": 4,
+          "x": 0,
+          "y": 64,
+          "solid": true,
+          "kind": "solid"
+        },
+        "mushroom_cluster": {
+          "index": 33,
+          "col": 1,
+          "row": 4,
+          "x": 16,
+          "y": 64,
+          "solid": false,
+          "kind": "decor"
+        },
+        "neon_arrow_right": {
+          "index": 34,
+          "col": 2,
+          "row": 4,
+          "x": 32,
+          "y": 64,
+          "solid": false,
+          "kind": "decor"
+        },
+        "neon_arrow_left": {
+          "index": 35,
+          "col": 3,
+          "row": 4,
+          "x": 48,
+          "y": 64,
+          "solid": false,
+          "kind": "decor"
+        },
+        "platform_left": {
+          "index": 36,
+          "col": 4,
+          "row": 4,
+          "x": 64,
+          "y": 64,
+          "solid": true,
+          "kind": "platform"
+        },
+        "platform_mid": {
+          "index": 37,
+          "col": 5,
+          "row": 4,
+          "x": 80,
+          "y": 64,
+          "solid": true,
+          "kind": "platform"
+        },
+        "platform_right": {
+          "index": 38,
+          "col": 6,
+          "row": 4,
+          "x": 96,
+          "y": 64,
+          "solid": true,
+          "kind": "platform"
+        },
+        "graffiti_wall": {
+          "index": 39,
+          "col": 7,
+          "row": 4,
+          "x": 112,
+          "y": 64,
+          "solid": true,
+          "kind": "solid"
+        },
+        "slime_drip_hang": {
+          "index": 40,
+          "col": 0,
+          "row": 5,
+          "x": 0,
+          "y": 80,
+          "solid": false,
+          "kind": "decor"
+        },
+        "empty": {
+          "index": 41,
+          "col": 1,
+          "row": 5,
+          "x": 16,
+          "y": 80,
+          "solid": false,
+          "kind": "empty"
+        }
+      },
+      "aliases": {
+        "ground": "ground_top",
+        "question_block": "drip_question_block_0",
+        "?_drip_block": "drip_question_block_0",
+        "breakable": "breakable_block",
+        "used_block": "used_block",
+        "rail_start": "rail_start",
+        "rail_mid": "rail_mid",
+        "rail_end": "rail_end",
+        "ramp_left": "ramp_slope_left",
+        "ramp_right": "ramp_slope_right",
+        "hazard_spikes": "hazard_spikes",
+        "checkpoint": "checkpoint_inactive",
+        "portal": "portal_0",
+        "neon_drip_top": "neon_drip_top"
+      },
+      "animations": {
+        "drip_question_block": {
+          "tiles": [
+            "drip_question_block_0",
+            "drip_question_block_1",
+            "drip_question_block_2",
+            "drip_question_block_3"
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "hazard_slime": {
+          "tiles": [
+            "hazard_slime_0",
+            "hazard_slime_1"
+          ],
+          "fps": 4,
+          "loop": true
+        },
+        "portal": {
+          "tiles": [
+            "portal_0",
+            "portal_1"
+          ],
+          "fps": 6,
+          "loop": true
+        }
+      },
+      "collisionHints": {
+        "rail_grind_surface_y": 5,
+        "slope_left": "ramp_slope_left rises toward the right",
+        "slope_right": "ramp_slope_right rises toward the left",
+        "oneWayPlatforms": [
+          "dripping_ledge_left",
+          "dripping_ledge",
+          "platform_left",
+          "platform_mid",
+          "platform_right"
+        ]
+      }
+    },
+    "bg_layer0_sky.png": {
+      "type": "parallax",
+      "dropIn": true,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.0,
+      "tileHorizontally": true,
+      "opaque": true,
+      "description": "pure #000000 blacklight sky, stars, crescent moon, ringed planet, nebula wisps"
+    },
+    "bg_layer1_skyline.png": {
+      "type": "parallax",
+      "dropIn": true,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.25,
+      "tileHorizontally": true,
+      "opaque": false,
+      "description": "midnight skyline with neon windows"
+    },
+    "bg_layer2_skatepark.png": {
+      "type": "parallax",
+      "dropIn": true,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.5,
+      "tileHorizontally": true,
+      "opaque": false,
+      "description": "chain-link fence, floodlights, graffiti halfpipes"
+    },
+    "hud_ui.png": {
+      "type": "hud",
+      "dropIn": true,
+      "dimensions": [
+        128,
+        32
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 8,
+      "rows": 2,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "icons": {
+        "heart_full": {
+          "index": 0,
+          "col": 0,
+          "row": 0
+        },
+        "heart_empty": {
+          "index": 1,
+          "col": 1,
+          "row": 0
+        },
+        "drip_token": {
+          "index": 2,
+          "col": 2,
+          "row": 0
+        },
+        "splat_ammo": {
+          "index": 3,
+          "col": 3,
+          "row": 0
+        },
+        "badge_1up": {
+          "index": 4,
+          "col": 4,
+          "row": 0
+        },
+        "star": {
+          "index": 5,
+          "col": 5,
+          "row": 0
+        },
+        "speaker_on": {
+          "index": 6,
+          "col": 6,
+          "row": 0
+        },
+        "speaker_off": {
+          "index": 7,
+          "col": 7,
+          "row": 0
+        },
+        "portrait_squatch": {
+          "index": 8,
+          "col": 0,
+          "row": 1
+        },
+        "portrait_dead_shift": {
+          "index": 9,
+          "col": 1,
+          "row": 1
+        },
+        "portrait_alien": {
+          "index": 10,
+          "col": 2,
+          "row": 1
+        },
+        "pause": {
+          "index": 11,
+          "col": 3,
+          "row": 1
+        },
+        "skateboard": {
+          "index": 12,
+          "col": 4,
+          "row": 1
+        },
+        "boost_bolt": {
+          "index": 13,
+          "col": 5,
+          "row": 1
+        }
+      }
+    },
+    "logo_sk8_splat.png": {
+      "type": "logo",
+      "dropIn": true,
+      "dimensions": [
+        192,
+        64
+      ],
+      "frameWidth": 192,
+      "frameHeight": 64,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 96,
+        "y": 32,
+        "note": "centre"
+      },
+      "contents": "Sk8 Spl@ title with drip accents + chipee. badge"
+    }
+  }
+}

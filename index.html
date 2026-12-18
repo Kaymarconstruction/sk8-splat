@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 fill=%22%2307060d%22/><circle cx=%228%22 cy=%229%22 r=%225%22 fill=%22%235cff3b%22/></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sk8 Spl@ — Chipee Originals</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="bezel-on">
+<div id="viewport">
+  <div id="stage">
+    <div id="bezel">
+      <div class="bz-top">
+        <span class="bz-brand">chipee.</span>
+        <span class="bz-drips"></span>
+        <span class="bz-model">SK8 SPL@ · HANDHELD</span>
+      </div>
+      <div class="bz-mid">
+        <div class="bz-left">
+          <div class="dpad">
+            <div class="dbtn up" data-btn="up">&#9650;</div>
+            <div class="dbtn down" data-btn="down">&#9660;</div>
+            <div class="dbtn left" data-btn="left">&#9664;</div>
+            <div class="dbtn right" data-btn="right">&#9654;</div>
+            <div class="dcenter"></div>
+          </div>
+          <div class="bz-label">MOVE · &#9650; OLLIE</div>
+        </div>
+        <div class="screen-wrap">
+          <canvas id="game" width="480" height="320"></canvas>
+        </div>
+        <div class="bz-right">
+          <div class="face">
+            <div class="fbtn b" data-btn="splat"><span>B</span></div>
+            <div class="fbtn a" data-btn="ollie"><span>A</span></div>
+          </div>
+          <div class="bz-label"><b class="bl">B</b> SPLAT · <b class="al">A</b> OLLIE</div>
+        </div>
+      </div>
+      <div class="bz-bottom">
+        <div class="pill" data-btn="select">SELECT</div>
+        <div class="pill" data-btn="start">START</div>
+        <div class="speaker"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pill small" data-btn="mute">MUTE</div>
+        <div class="pill small" data-btn="bezel">BEZEL</div>
+      </div>
+    </div>
+  </div>
+</div>
+<button id="bezelToggle" title="Show/hide handheld bezel">BEZEL</button>
+<script type="module" src="./src/game.js"></script>
+</body>
+</html>

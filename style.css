@@ -1,0 +1,65 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #030206; overflow: hidden; font-family: monospace; user-select: none; }
+#viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#stage { transform-origin: center center; }
+#bezel { position: relative; padding: 0; }
+.bz-top, .bz-bottom, .bz-left, .bz-right { display: none; }
+#game { display: block; width: 480px; height: 320px; image-rendering: pixelated; image-rendering: crisp-edges; background: #07060d; touch-action: none; }
+
+body.bezel-on #bezel {
+  display: block; width: 730px; padding: 14px 16px 12px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #1c1730 0%, #0d0a18 45%, #15102a 100%);
+  border: 2px solid #3a2a66;
+  box-shadow: 0 0 0 3px #07060d, 0 0 28px rgba(123,59,255,.45), 0 0 60px rgba(255,43,214,.18), inset 0 2px 0 rgba(255,255,255,.06);
+}
+body.bezel-on .bz-top { display: flex; align-items: center; justify-content: space-between; height: 22px; padding: 0 16px 4px; position: relative; }
+.bz-brand { color: #5cff3b; font-weight: bold; letter-spacing: 1px; text-shadow: 0 0 6px #5cff3b; font-size: 14px; }
+.bz-model { color: #7b3bff; font-size: 10px; letter-spacing: 2px; }
+.bz-drips { position: absolute; left: 90px; right: 170px; top: 0; height: 18px;
+  background:
+    linear-gradient(#ff2bd6,#ff2bd6) 0 0/100% 3px no-repeat,
+    linear-gradient(#ff2bd6,#ff2bd6) 6% 0/4px 12px no-repeat,
+    linear-gradient(#00f5ff,#00f5ff) 17% 0/3px 7px no-repeat,
+    linear-gradient(#5cff3b,#5cff3b) 29% 0/5px 16px no-repeat,
+    linear-gradient(#ff2bd6,#ff2bd6) 41% 0/3px 9px no-repeat,
+    linear-gradient(#ffe838,#ffe838) 55% 0/4px 14px no-repeat,
+    linear-gradient(#00f5ff,#00f5ff) 68% 0/3px 6px no-repeat,
+    linear-gradient(#ff2bd6,#ff2bd6) 80% 0/5px 11px no-repeat,
+    linear-gradient(#5cff3b,#5cff3b) 92% 0/3px 8px no-repeat; }
+body.bezel-on .bz-mid { display: flex; align-items: center; }
+body.bezel-on .bz-left, body.bezel-on .bz-right { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 108px; gap: 10px; }
+.screen-wrap { padding: 6px; border-radius: 8px; background: #000; box-shadow: inset 0 0 0 2px #2a1d4a, 0 0 14px rgba(0,245,255,.25); }
+
+.dpad { position: relative; width: 90px; height: 90px; }
+.dbtn { position: absolute; width: 30px; height: 30px; background: #221a3a; color: #8f7fd0; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; touch-action: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #07060d; }
+.dpad .up { left: 30px; top: 0; border-radius: 6px 6px 0 0; }
+.dpad .down { left: 30px; top: 60px; border-radius: 0 0 6px 6px; }
+.dpad .left { left: 0; top: 30px; border-radius: 6px 0 0 6px; }
+.dpad .right { left: 60px; top: 30px; border-radius: 0 6px 6px 0; }
+.dcenter { position: absolute; left: 30px; top: 30px; width: 30px; height: 30px; background: #221a3a; }
+.dcenter::after { content: ""; position: absolute; left: 10px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: #140f26; }
+.dbtn.down, .dbtn.down.down {}
+.dbtn.down { }
+.dbtn:active, .dbtn.down-pressed {}
+.down.dbtn {}
+.dbtn.down { color: #8f7fd0; }
+
+.face { position: relative; width: 100px; height: 90px; }
+.fbtn { position: absolute; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; touch-action: none; color: #07060d; font-size: 16px; }
+.fbtn.b { left: 0; top: 34px; background: radial-gradient(circle at 35% 30%, #ff8be8, #ff2bd6 60%, #a3168e); box-shadow: 0 0 12px rgba(255,43,214,.6), 0 3px 0 #5a0a4a; }
+.fbtn.a { right: 0; top: 0; background: radial-gradient(circle at 35% 30%, #b6ff9e, #5cff3b 60%, #2fbf2a); box-shadow: 0 0 12px rgba(92,255,59,.6), 0 3px 0 #1f6a18; }
+.bz-label { font-size: 8px; color: #7a6aa0; letter-spacing: 1px; text-align: center; }
+.bl { color: #ff2bd6; } .al { color: #5cff3b; }
+
+body.bezel-on .bz-bottom { display: flex; align-items: center; justify-content: center; gap: 16px; height: 30px; padding-top: 6px; }
+.pill { padding: 3px 12px; border-radius: 8px; background: #2a2148; color: #b9a8ff; font-size: 9px; letter-spacing: 1px; cursor: pointer; touch-action: none; transform: rotate(-12deg); box-shadow: 0 2px 0 #07060d; }
+.pill.small { transform: none; font-size: 8px; padding: 3px 8px; }
+.speaker { display: flex; gap: 4px; margin-left: 20px; }
+.speaker i { width: 4px; height: 4px; border-radius: 50%; background: #07060d; box-shadow: inset 0 1px 1px #3a2a66; }
+.pressed { filter: brightness(1.6); transform: translateY(1px); }
+.pill.pressed { filter: brightness(1.6); }
+
+#bezelToggle { position: fixed; right: 8px; bottom: 8px; z-index: 5; background: #15102a; color: #7a6aa0; border: 1px solid #3a2a66; border-radius: 6px; font: 10px monospace; padding: 4px 8px; cursor: pointer; opacity: .7; }
+body.bezel-on #bezelToggle { display: none; }

@@ -1,0 +1,73 @@
+{
+  "format": "sk8splat-physics-v1",
+  "units": "pixels and frames at a fixed 60 Hz timestep (multiply per-frame speeds by 60 for px/s)",
+  "timestep": { "hz": 60, "dt": 0.0166667 },
+  "gravity": 0.42,
+  "maxFallSpeed": 7.0,
+  "skate": {
+    "pushAccel": 0.16,
+    "airAccel": 0.11,
+    "brakeDecel": 0.26,
+    "groundFriction": 0.07,
+    "airDrag": 0.01,
+    "skidSpeedThreshold": 1.4,
+    "crouchFriction": 0.03
+  },
+  "ollie": {
+    "velocity": -6.6,
+    "holdGravityScale": 0.5,
+    "holdMaxFrames": 14,
+    "releaseCutSpeed": -2.4,
+    "speedBoost": 0.9,
+    "coyoteFrames": 7,
+    "bufferFrames": 8,
+    "stompBounce": -5.2,
+    "stompBounceHeld": -7.0
+  },
+  "splatThrow": {
+    "cooldownFrames": 16,
+    "megaCooldownFrames": 8,
+    "speedX": 3.4,
+    "speedY": 0.6,
+    "gravity": 0.26,
+    "bounceFactor": 0.72,
+    "maxActive": 3,
+    "megaMaxActive": 6,
+    "lifeFrames": 220
+  },
+  "grind": {
+    "minSpeed": 1.2,
+    "speedKeep": 0.998,
+    "scorePerFrame": 2,
+    "ollieBoost": -1.2,
+    "snapDistance": 6
+  },
+  "ramp": {
+    "launchSpeedThreshold": 2.2,
+    "launchFactor": 1.15,
+    "maxLaunch": -8.2
+  },
+  "combo": { "windowFrames": 150, "maxMultiplier": 8 },
+  "player": {
+    "hitboxWidth": 16,
+    "hitboxHeight": 28,
+    "hurtInvulnFrames": 90,
+    "startLives": 3,
+    "respawnDelayFrames": 70
+  },
+  "camera": { "leadX": 170, "lerp": 0.12 },
+  "scoring": {
+    "dripToken": 100,
+    "enemySplat": 200,
+    "blockBreak": 50,
+    "megaDrip": 1000,
+    "checkpoint": 500,
+    "portal": 2000,
+    "timeBonusPerSecond": 10
+  },
+  "characters": {
+    "squatch":     { "name": "Squatch",    "maxSpeed": 2.9, "accelScale": 1.0,  "ollieScale": 1.0,  "airControl": 1.0,  "throwCooldownScale": 1.0,  "flavour": "Balanced all-rounder" },
+    "dead_shift":  { "name": "Dead Shift", "maxSpeed": 3.25,"accelScale": 1.1,  "ollieScale": 1.08, "airControl": 1.0,  "throwCooldownScale": 1.0,  "flavour": "Faster skate, higher ollie" },
+    "alien":       { "name": "Alien",      "maxSpeed": 2.9, "accelScale": 1.0,  "ollieScale": 0.98, "airControl": 1.45, "throwCooldownScale": 0.65, "flavour": "Fast splat throws, floaty air control" }
+  }
+}
