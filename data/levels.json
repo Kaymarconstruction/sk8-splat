@@ -1,0 +1,94 @@
+{
+ "format": "sk8splat-campaign-v1",
+ "levels": [
+  {
+   "id": 1,
+   "file": "level1.json",
+   "name": "Level 1 - Neon Street",
+   "subtitle": "Neon Street",
+   "timeLimit": 300,
+   "palette": {
+    "theme": "neon",
+    "tint": null,
+    "tintAlpha": 0,
+    "accent": "#5cff3b",
+    "hud": "#7b3bff"
+   },
+   "hasBoss": false,
+   "enemySpeed": 1
+  },
+  {
+   "id": 2,
+   "file": "level2.json",
+   "name": "Level 2 - Rooftop Rail Jam",
+   "subtitle": "Rooftop Rail Jam",
+   "timeLimit": 300,
+   "palette": {
+    "theme": "sunset",
+    "tint": "#ff3fa4",
+    "tintAlpha": 0.2,
+    "skyTop": "#3a0d4a",
+    "skyBottom": "#ff6a3d",
+    "accent": "#ff2bd6",
+    "hud": "#ff7ae8"
+   },
+   "hasBoss": false,
+   "enemySpeed": 1.35
+  },
+  {
+   "id": 3,
+   "file": "level3.json",
+   "name": "Level 3 - Forest Ramp Run",
+   "subtitle": "Forest Ramp Run",
+   "timeLimit": 320,
+   "palette": {
+    "theme": "forest",
+    "tint": "#19e6c8",
+    "tintAlpha": 0.16,
+    "skyTop": "#062a2a",
+    "skyBottom": "#0f6b4a",
+    "accent": "#5cff3b",
+    "hud": "#7dffb0"
+   },
+   "hasBoss": false,
+   "enemySpeed": 1.1
+  },
+  {
+   "id": 4,
+   "file": "level4.json",
+   "name": "Level 4 - Cosmic Drone Gauntlet",
+   "subtitle": "Cosmic Drone Gauntlet",
+   "timeLimit": 340,
+   "palette": {
+    "theme": "cosmic",
+    "tint": "#7b3bff",
+    "tintAlpha": 0.22,
+    "skyTop": "#12042e",
+    "skyBottom": "#3a0f6e",
+    "accent": "#b6ff2e",
+    "hud": "#c8ff5a"
+   },
+   "hasBoss": false,
+   "enemySpeed": 1.3
+  },
+  {
+   "id": 5,
+   "file": "level5.json",
+   "name": "Level 5 - Final Portal Boss",
+   "subtitle": "Final Portal Boss",
+   "timeLimit": 360,
+   "palette": {
+    "theme": "boss",
+    "tint": "#ff2bd6",
+    "tintAlpha": 0.18,
+    "skyTop": "#1a0326",
+    "skyBottom": "#5a0a3a",
+    "accent": "#ffe838",
+    "hud": "#ffe838"
+   },
+   "hasBoss": true,
+   "enemySpeed": 1.2
+  }
+ ],
+ "count": 5
+}

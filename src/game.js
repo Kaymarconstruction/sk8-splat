@@ -1,4 +1,4 @@
-// Sk8 Spl@ — Level 1 prototype. Fixed 60 Hz logic, 480x320 native canvas.
+// Sk8 Spl@ — 5-level arcade campaign (modular: data/levels.json lists every level). Fixed 60 Hz logic, 480x320 native canvas.
 import { loadSprites, drawFrame, drawFrameScaled, framesOf, PAL } from './sprites.js';
 import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
 import { drawText, drawTextShadow, textWidth } from './font.js';
@@ -36,6 +36,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyH') { e.preventDefault(); if (!e.repeat) pressed.hiscores = true; return; }
   if (e.code === 'KeyV') { e.preventDefault(); if (!e.repeat) toggleScreenMode(); return; }
+  if (e.code === 'KeyL') { e.preventDefault(); if (!e.repeat) pressed.levels = true; return; }
+  if (/^Digit[1-9]$/.test(e.code)) { if (!e.repeat) pressed['digit' + e.code.slice(5)] = true; }
   const a = KEYMAP[e.code];
   if (!a) return;
   e.preventDefault();
@@ -64,6 +66,9 @@ const state = {
   scene: 'title', sel: 0, frame: 0, sceneT: 0,
   score: 0, tokens: 0, lives: 3, time: 300, timeFrames: 0,
   muted: false,
+  levelIdx: 0,
+  level: 0,
+  campaignStart: 0,
 };
 const CHARS = ['squatch', 'dead_shift', 'alien'];
 
@@ -114,6 +119,7 @@ function resetWorld(full) {
   parseLevel(lv);
   const sp = lv.spawn;
   enemies = lv.layers.entities.filter((e) => e.type !== 'checkpoint').map((e) => makeEnemy(e));
+  resetBoss(lv);
   const cp = lv.layers.entities.find((e) => e.type === 'checkpoint');
   checkpoint = cp ? { x: cp.x * TS, y: (cp.y + 1) * TS, on: false } : null;
   portal = { x: lv.layers.portal.x * TS, y: (lv.layers.portal.y + 1) * TS };
@@ -142,6 +148,8 @@ function makeEnemy(e) {
   if (e.type === 'cone_creep') base.vx = -0.5;
   if (e.type === 'slime_hop') { base.vx = 0; }
   if (e.type === 'patrol_drone') { base.y = e.y * TS; base.vy = 0; base.vx = -0.7; base.baseY = base.y; }
+  const spd = (LEVEL && LEVEL.enemySpeed) || 1;
+  base.vx *= spd; base.speedScale = spd;
   return base;
 }
 
@@ -231,7 +239,7 @@ function updatePlayer() {
     }
     return;
   }
-  if (P.won) { P.winT++; P.vx *= 0.9; moveActor(P, { oneWay: true }); if (P.winT === 60) sfx.win(); if (P.winT > 150) setScene('win'); return; }
+  if (P.won) { P.winT++; P.vx *= 0.9; moveActor(P, { oneWay: true }); if (P.winT === 60) sfx.win(); if (P.winT > 150) levelCleared(); return; }
 
   const left = held('left'), right = held('right');
   P.crouch = held('down') && P.onGround && !P.grind;
@@ -409,7 +417,7 @@ function afterPlayerCommon() {
     state.score += PHY.scoring.checkpoint; popup(checkpoint.x, checkpoint.y - 40, 'CHECKPOINT', PAL.lime); sfx.checkpoint();
   }
   // portal
-  if (!P.won && P.x + P.w > portal.x + 4 && P.x < portal.x + 28 && P.y + P.h > portal.y - 48) {
+  if (!P.won && !portalLocked() && P.x + P.w > portal.x + 4 && P.x < portal.x + 28 && P.y + P.h > portal.y - 48) {
     P.won = true; P.winT = 0;
     state.score += PHY.scoring.portal + state.time * PHY.scoring.timeBonusPerSecond;
     burst(portal.x + 16, portal.y - 24, [PAL.cyan, PAL.magenta, PAL.lime, PAL.yellow], 40, 4);
@@ -515,13 +523,13 @@ function updateEnemies() {
       e.dir = Math.sign(e.vx) || 1;
     } else if (e.type === 'cone_creep') {
       e.vy = Math.min(PHY.maxFallSpeed, e.vy + PHY.gravity);
-      e.vx = e.dir * 0.5;
+      e.vx = e.dir * 0.5 * (e.speedScale || 1);
       const wall = moveActor(e);
       if (wall) e.dir = -wall;
       if (e.onGround && !groundBelow(e)) e.dir = -e.dir;
     } else if (e.type === 'slime_hop') {
       e.vy = Math.min(PHY.maxFallSpeed, e.vy + PHY.gravity);
-      if (e.onGround) { e.vx = 0; if (e.t % 80 === 0) { e.vy = -3.6; e.dir = (P.x < e.x ? -1 : 1); e.vx = e.dir * 0.8; e.hopVx = e.vx; } }
+      if (e.onGround) { e.vx = 0; if (e.t % Math.round(80 / (e.speedScale || 1)) === 0) { e.vy = -3.6; e.dir = (P.x < e.x ? -1 : 1); e.vx = e.dir * 0.8 * (e.speedScale || 1); e.hopVx = e.vx; } }
       else e.vx = e.hopVx || 0;
       const wall = moveActor(e);
       if (wall) e.hopVx = -e.hopVx;
@@ -614,6 +622,7 @@ function drawBackground() {
       ctx.drawImage(img, -o, 0);
       if (o > 0) ctx.drawImage(img, W - o, 0);
     });
+    applyLevelTint();
     return;
   }
   drawProceduralBackground();
@@ -678,6 +687,7 @@ function drawProceduralBackground() {
   }
   // arcade grid floor horizon glow
   ctx.fillStyle = '#1a0a30'; ctx.fillRect(0, 274, W, 46);
+  applyLevelTint();
 }
 
 function tileBumpOffset(tx, ty) {
@@ -763,6 +773,7 @@ function drawPickups() {
 
 function drawObjects() {
   const t = SPR.tiles;
+  drawBoss();
   if (checkpoint) {
     const sx = Math.round(checkpoint.x - cam.x);
     const wave = Math.floor(state.frame / 10) % 2;
@@ -792,7 +803,10 @@ function drawObjects() {
         ctx.fillRect(sx + 8 + ((i * 5 + Math.floor(state.frame / 6)) % 16), Math.round(yy), 2, 2);
       }
     }
-    drawTextShadow(ctx, 'GOAL', sx + 16, portal.y - 58, PAL.cyan, '#07060d', 1, 'center');
+    if (portalLocked()) {
+      ctx.fillStyle = 'rgba(7,6,13,0.62)'; ctx.fillRect(sx - 2, portal.y - 50, 36, 52);
+      drawTextShadow(ctx, 'LOCKED', sx + 16, portal.y - 58, PAL.magenta, '#07060d', 1, 'center');
+    } else drawTextShadow(ctx, 'GOAL', sx + 16, portal.y - 58, PAL.cyan, '#07060d', 1, 'center');
   }
 }
 
@@ -893,7 +907,7 @@ function drawHUD() {
   drawTextShadow(ctx, String(Math.max(0, state.time)).padStart(3, '0'), 334, 3, state.time < 60 ? PAL.orange : PAL.yellow);
   drawTextShadow(ctx, 'x' + state.lives, 360, 3, PAL.white);
   for (let i = 0; i < Math.min(3, 0); i++) {}
-  drawTextShadow(ctx, isMuted() ? 'MUTED' : 'LV 1', 440, 3, isMuted() ? PAL.orange : PAL.purple);
+  drawTextShadow(ctx, isMuted() ? 'MUTED' : 'LV ' + levelNo(), 440, 3, isMuted() ? PAL.orange : PAL.purple);
 }
 
 /* ------------------------------------------------------------- MENUS */
@@ -961,27 +975,33 @@ function drawTitle() {
     if (false && sel) { drawTextShadow(ctx, 'v', cx, cy - 10 + Math.round(Math.sin(state.frame / 6) * 2), PAL.lime, '#07060d', 1, 'center'); }
   });
   const st = PHY.characters[CHARS[state.sel]];
-  drawTextShadow(ctx, st.flavour.toUpperCase(), W / 2, 253, PAL.cyan, '#07060d', 1, 'center');
-  if (Math.floor(state.frame / 30) % 2 === 0) drawTextShadow(ctx, 'PRESS START / SPACE TO SKATE', W / 2, 271, PAL.yellow, '#07060d', 1, 'center');
-  drawTextShadow(ctx, '< > CHOOSE SKATER    LEVEL 1', W / 2, 284, '#b9a8ff', '#07060d', 1, 'center');
+  drawTextShadow(ctx, st.flavour.toUpperCase(), W / 2, 248, PAL.cyan, '#07060d', 1, 'center');
+  drawLevelChips(W / 2, 260, state.levelIdx);
+  if (Math.floor(state.frame / 30) % 2 === 0) drawTextShadow(ctx, 'PRESS START / SPACE TO SKATE', W / 2, 283, PAL.yellow, '#07060d', 1, 'center');
   drawTextShadow(ctx, 'HI ' + String(hiScore()).padStart(6, '0'), W - 6, 4, PAL.yellow, '#07060d', 1, 'right');
   drawTextShadow(ctx, 'H / SELECT: HIGH SCORES', 6, 4, PAL.cyan, '#07060d', 1);
-  drawTextShadow(ctx, 'ARROWS/WASD MOVE   SPACE/Z OLLIE   X/SHIFT SPLAT', W / 2, 296, '#7a6aa0', '#07060d', 1, 'center');
+  drawTextShadow(ctx, roundMode ? '< > SKATER  ^ v LEVEL  L LEVEL SELECT' : '< > SKATER   ^ v LEVEL   L LEVEL SELECT   ARROWS MOVE  SPACE OLLIE  X SPLAT', W / 2, 296, '#7a6aa0', '#07060d', 1, 'center');
 }
 
 function updateTitle() {
   if (hit('hiscores') || hit('select')) { scoresFrom = 'title'; setScene('scores'); sfx.select(); return; }
+  if (hit('levels')) { openLevelSelect('title'); return; }
   if (hit('left')) { state.sel = (state.sel + 2) % 3; sfx.select(); }
   if (hit('right')) { state.sel = (state.sel + 1) % 3; sfx.select(); }
+  if (hit('up')) { state.levelIdx = (state.levelIdx + LEVELS.length - 1) % LEVELS.length; sfx.select(); }
+  if (hit('down')) { state.levelIdx = (state.levelIdx + 1) % LEVELS.length; sfx.select(); }
+  for (let i = 0; i < LEVELS.length && i < 9; i++) if (pressed['digit' + (i + 1)]) { state.levelIdx = i; sfx.select(); }
   for (const c of clickQueue) {
     const vx = c.x, vy = c.y;
+    const chip = chipAt(vx, vy, W / 2, 260);
+    if (chip >= 0) { if (chip === state.levelIdx) startGame(chip); else { state.levelIdx = chip; sfx.select(); } continue; }
     if (vy >= 108 && vy <= 242) {
       CHARS.forEach((_, i) => { const cx = 90 + i * 150; if (vx >= cx - 60 && vx <= cx + 60) { if (state.sel === i) startGame(); else { state.sel = i; sfx.select(); } } });
     } else if (vy > 242) startGame();
   }
-  if (anyHit('start', 'ollie', 'splat')) startGame();
+  if (hit('start') || hit('splat') || hit('ollie')) startGame();
 }
-function startGame() { sfx.start(); resetWorld(true); setScene('play'); }
+function startGame(idx = state.levelIdx) { sfx.start(); state.campaignStart = idx; loadLevel(idx); resetWorld(true); setScene('play'); }
 
 function drawOverlayBox(x, y, w, h, border = PAL.magenta) {
   ctx.fillStyle = 'rgba(7,6,13,0.88)'; ctx.fillRect(x, y, w, h);
@@ -994,7 +1014,8 @@ function drawPause() {
   drawTextShadow(ctx, 'P / START  RESUME', 240, 142, PAL.white, '#07060d', 1, 'center');
   drawTextShadow(ctx, 'R  RESTART LEVEL', 240, 156, PAL.white, '#07060d', 1, 'center');
   drawTextShadow(ctx, 'M  MUTE SOUND', 240, 170, PAL.white, '#07060d', 1, 'center');
-  drawTextShadow(ctx, 'SELECT  SWITCH SKATER', 240, 184, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'SELECT  LEVEL SELECT', 240, 184, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'STAGE ' + levelNo() + ' / ' + LEVELS.length + '  ' + LEVELS[state.level].subtitle.toUpperCase(), 240, 198, PAL.cyan, '#07060d', 1, 'center');
 }
 
 function drawEnd(win) {
@@ -1003,7 +1024,7 @@ function drawEnd(win) {
   if (win) {
     if (ART && ART.logo) ctx.drawImage(ART.logo, 0, 0, 192, 64, 240 - 96, 46, 192, 64);
     else bigLogo(240, 52, 3);
-    drawTextShadow(ctx, 'LEVEL 1 CLEAR!', 240, 92, PAL.lime, '#07060d', 2, 'center');
+    drawTextShadow(ctx, 'LEVEL ' + levelNo() + ' CLEAR!', 240, 92, PAL.lime, '#07060d', 2, 'center');
   } else {
     drawTextShadow(ctx, 'GAME OVER', 240, 60, PAL.magenta, '#07060d', 3, 'center');
   }
@@ -1030,7 +1051,7 @@ function drawEnd(win) {
   drawTextShadow(ctx, 'WEAR THE WEIRD', 240, 250, PAL.magenta, '#07060d', 1, 'center');
 }
 function updateEnd() {
-  if (anyHit('start', 'ollie', 'splat') || clickQueue.some((c) => c.y < 200)) { sfx.start(); resetWorld(true); setScene('play'); }
+  if (anyHit('start', 'ollie', 'splat') || clickQueue.some((c) => c.y < 200)) { sfx.start(); loadLevel(state.scene === 'gameover' ? state.campaignStart : state.level); resetWorld(true); setScene('play'); }
   else if (hit('select') || clickQueue.some((c) => c.y >= 200)) { setScene('title'); sfx.select(); }
 }
 
@@ -1082,7 +1103,7 @@ function beginNameEntry(cleared) {
   const base = (last || 'AAA').split('');
   entry.chars = [];
   for (let i = 0; i < 6; i++) entry.chars.push(base[i] || '_');
-  entry.slot = 0; entry.cleared = cleared; entry.t = 0; entry.repeat = 0; entry.holdDir = 0;
+  entry.slot = 0; entry.cleared = cleared; entry.campaign = cleared && state.level >= LEVELS.length - 1; entry.t = 0; entry.repeat = 0; entry.holdDir = 0;
   typedQueue.length = 0;
   state.scene = 'enter'; state.sceneT = 0;
 }
@@ -1155,12 +1176,16 @@ function updateNameEntry() {
   }
 }
 function updateScores() {
+  if (scoresFrom === 'victory') {
+    if (state.sceneT > 20 && (hit('hiscores') || hit('select') || hit('start') || hit('ollie') || hit('splat') || clickQueue.length)) { setScene('title'); sfx.select(); }
+    return;
+  }
   if (scoresFrom === 'title') {
     if (hit('hiscores') || hit('select') || hit('start') || hit('ollie') || hit('splat') || clickQueue.length) { setScene('title'); sfx.select(); }
     return;
   }
   if (state.sceneT < 20) return;
-  if (anyHit('start', 'ollie', 'splat') || clickQueue.some((c) => c.y < 290)) { sfx.start(); resetWorld(true); setScene('play'); }
+  if (anyHit('start', 'ollie', 'splat') || clickQueue.some((c) => c.y < 290)) { sfx.start(); loadLevel(state.campaignStart); resetWorld(true); setScene('play'); }
   else if (hit('select')) { setScene('title'); sfx.select(); }
 }
 
@@ -1197,7 +1222,7 @@ function drawScoresTable(highlight) {
     drawTextShadow(ctx, String(e.score).padStart(6, '0'), hx.score, y, col, '#07060d', 1, 'right');
     drawTextShadow(ctx, e.cleared ? 'YES' : '-', hx.clear + 8, y, e.cleared ? PAL.lime : '#7a6aa0');
   }
-  const foot = scoresFrom === 'title' ? 'H / SELECT  BACK TO TITLE' : 'START / SPACE  REPLAY    SELECT  SKATER';
+  const foot = (scoresFrom === 'title' || scoresFrom === 'victory') ? 'H / SELECT  BACK TO TITLE' : 'START / SPACE  REPLAY    SELECT  SKATER';
   drawTextShadow(ctx, foot, 240, 286, '#b9a8ff', '#07060d', 1, 'center');
 }
 
@@ -1205,7 +1230,7 @@ function drawNameEntry() {
   drawBackground();
   ctx.fillStyle = 'rgba(7,6,13,0.72)'; ctx.fillRect(0, 0, W, H);
   drawOverlayBox(50, 24, 380, 272, entry.cleared ? PAL.lime : PAL.magenta);
-  drawTextShadow(ctx, entry.cleared ? 'LEVEL 1 CLEAR!' : 'GAME OVER', 240, 36, entry.cleared ? PAL.lime : PAL.magenta, '#07060d', 2, 'center');
+  drawTextShadow(ctx, entry.cleared ? (entry.campaign ? 'CAMPAIGN CLEAR!' : 'LEVEL ' + levelNo() + ' CLEAR!') : 'GAME OVER', 240, 36, entry.cleared ? PAL.lime : PAL.magenta, '#07060d', 2, 'center');
   drawTextShadow(ctx, 'NEW HIGH SCORE!', 240, 60, Math.floor(state.frame / 12) % 2 ? PAL.yellow : PAL.cyan, '#07060d', 2, 'center');
   drawTextShadow(ctx, 'SCORE ' + String(state.score).padStart(6, '0'), 240, 84, PAL.white, '#07060d', 1, 'center');
   drawTextShadow(ctx, 'ENTER YOUR NAME', 240, 102, PAL.cyan, '#07060d', 1, 'center');
@@ -1236,7 +1261,7 @@ function drawNameEntry() {
 /* -------------------------------------------------------------- FLOW */
 const clickQueue = [];
 function setScene(s) {
-  if ((s === 'win' || s === 'gameover') && qualifies(state.score)) { beginNameEntry(s === 'win'); return; }
+  if (s === 'gameover' && qualifies(state.score)) { beginNameEntry(false); return; }
   state.scene = s; state.sceneT = 0;
 }
 
@@ -1250,14 +1275,17 @@ function update() {
       if (hit('restart')) { resetWorld(true); break; }
       updatePlayer();
       if (state.scene !== 'play') break;
-      updateEnemies(); updateProjectiles(); updateFx();
+      updateEnemies(); updateBoss(); updateProjectiles(); updateFx();
       break;
     case 'pause':
-      if (hit('pause') || hit('start') || hit('ollie')) setScene('play');
+      if (hit('pause') || hit('start')) setScene('play');
       else if (hit('restart')) { resetWorld(true); setScene('play'); }
-      else if (hit('select')) setScene('title');
+      else if (hit('select') || hit('levels')) openLevelSelect('pause');
       break;
     case 'win': case 'gameover': updateEnd(); break;
+    case 'levelselect': updateLevelSelect(); break;
+    case 'stageclear': updateStageClear(); break;
+    case 'victory': updateVictory(); break;
     case 'enter': updateNameEntry(); break;
     case 'scores': updateScores(); break;
   }
@@ -1268,7 +1296,8 @@ function render() {
   ctx.save();
   if (world && world.shake > 0 && (state.scene === 'play')) ctx.translate((state.frame % 2) * 2 - 1, 0);
   if (state.scene === 'title') { drawTitle(); ctx.restore(); present(); return; }
-  if (state.scene === 'scores') { drawScoresTable(scoresFrom === 'end'); ctx.restore(); present(); return; }
+  if (state.scene === 'levelselect') { drawLevelSelect(); ctx.restore(); present(); return; }
+  if (state.scene === 'scores') { drawScoresTable(scoresFrom !== 'title'); ctx.restore(); present(); return; }
   if (state.scene === 'enter') { drawNameEntry(); ctx.restore(); present(); return; }
   drawBackground();
   drawDecals();
@@ -1284,9 +1313,13 @@ function render() {
   if (state.scene === 'pause') drawPause();
   if (state.scene === 'win') drawEnd(true);
   if (state.scene === 'gameover') drawEnd(false);
+  if (state.scene === 'stageclear') drawStageClear();
+  if (state.scene === 'victory') drawVictory();
+  if (state.scene === 'play' || state.scene === 'pause') drawBossBar();
   if (state.scene === 'play' && state.sceneT < 120) {
     ctx.globalAlpha = Math.min(1, (120 - state.sceneT) / 30);
-    drawTextShadow(ctx, 'LEVEL 1 - NEON DRIP ALLEY', 240, 120, PAL.lime, '#07060d', 2, 'center');
+    drawTextShadow(ctx, levelTitle(), 240, 120, PAL.lime, '#07060d', 2, 'center');
+    drawTextShadow(ctx, 'STAGE ' + levelNo() + ' OF ' + LEVELS.length, 240, 156, PAL.yellow, '#07060d', 1, 'center');
     drawTextShadow(ctx, PHY.characters[CHARS[state.sel]].name.toUpperCase(), 240, 142, PAL.cyan, '#07060d', 1, 'center');
     ctx.globalAlpha = 1;
   }
@@ -1376,7 +1409,7 @@ function drawRoundHUD() {
   drawTextShadow(sctx, 'x' + state.lives, c - 100, y0 + 28, PAL.white);
   drawTextShadow(sctx, 'TIME ' + String(Math.max(0, state.time)).padStart(3, '0'), c - 60, y0 + 28, state.time < 60 ? PAL.orange : PAL.yellow);
   if (combo.n > 1) drawTextShadow(sctx, 'COMBO x' + combo.n, c + 40, y0 + 28, PAL.magenta);
-  else drawTextShadow(sctx, isMuted() ? 'MUTED' : 'LV 1', c + 60, y0 + 28, isMuted() ? PAL.orange : PAL.purple);
+  else drawTextShadow(sctx, isMuted() ? 'MUTED' : 'LV ' + levelNo(), c + 60, y0 + 28, isMuted() ? PAL.orange : PAL.purple);
   void fx;
 }
 function toggleScreenMode(force) {
@@ -1445,8 +1478,14 @@ async function boot() {
   const q = new URLSearchParams(location.search).get('screen');
   toggleScreenMode(q ? q === 'round' : savedScreen === 'round');
   layout();
-  const [phy, lv, spr] = await Promise.all([loadJSON('./data/physics.json'), loadJSON('./data/level1.json'), loadSprites()]);
-  PHY = phy; LEVEL = lv; SPR = spr.sheets; ART = spr;
+  const [phy, man, spr] = await Promise.all([loadJSON('./data/physics.json'), loadJSON('./data/levels.json').catch(() => null), loadSprites()]);
+  PHY = phy; SPR = spr.sheets; ART = spr;
+  const list = man && man.levels && man.levels.length ? man.levels : [{ id: 1, file: 'level1.json', name: 'Level 1 - Neon Street', subtitle: 'Neon Street' }];
+  const datas = await Promise.all(list.map((m) => loadJSON('./data/' + m.file)));
+  LEVELS = list.map((m, i) => ({ ...datas[i], ...m, layers: datas[i].layers, spawn: datas[i].spawn, width: datas[i].width, height: datas[i].height, boss: datas[i].boss || m.boss || null }));
+  const qLevel = parseInt(new URLSearchParams(location.search).get('level') || '1', 10);
+  state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, (qLevel || 1) - 1));
+  loadLevel(state.levelIdx);
   resetWorld(true);
   let last = performance.now(), acc = 0;
   const STEP = 1000 / 60;
@@ -1461,9 +1500,444 @@ async function boot() {
   requestAnimationFrame(loop);
   window.SK8 = {
     state, get player() { return player; }, get enemies() { return enemies; }, get combo() { return combo; },
-    sprites: spr.report, press: (a) => { touch[a] = true; touchPressed[a] = true; }, release: (a) => { touch[a] = false; },
-    hold: (a, v) => { touch[a] = v; }, highScores: () => highScores, round: () => roundMode, entry: () => entry, scene: () => state.scene, level: LEVEL, physics: PHY,
+    sprites: spr.report, levels: LEVELS, boss: () => boss, press: (a) => { touch[a] = true; touchPressed[a] = true; }, release: (a) => { touch[a] = false; },
+    hold: (a, v) => { touch[a] = v; }, highScores: () => highScores, round: () => roundMode, entry: () => entry, scene: () => state.scene, get level() { return LEVEL; }, physics: PHY,
+    goto(i) { loadLevel(i); resetWorld(true); setScene('play'); },
   };
   document.body.dataset.ready = '1';
 }
 boot().catch((e) => { console.error(e); ctx.fillStyle = '#f0f'; drawText(ctx, 'LOAD ERROR', 10, 10); });
+
+/* ======================================================= CAMPAIGN (5+ levels) */
+// LEVELS is built from data/levels.json at boot; every level file carries its own metadata,
+// tilemap, rails, spawns and (for boss stages) a boss block. Add a level by adding a JSON file
+// to the manifest - the engine below needs no changes.
+let LEVELS = [];
+function loadLevel(i) {
+  state.level = Math.max(0, Math.min(LEVELS.length - 1, i));
+  LEVEL = LEVELS[state.level];
+}
+const levelNo = () => (LEVELS[state.level] ? LEVELS[state.level].id : 1);
+const levelTitle = () => (LEVEL ? String(LEVEL.name).toUpperCase() : '');
+function levelPalette() { return (LEVEL && LEVEL.palette) || {}; }
+
+function applyLevelTint() {
+  const p = levelPalette();
+  if (!p.tint || !p.tintAlpha) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  // gradient sky tint: stronger at the top, fading toward the ground
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, p.tint);
+  g.addColorStop(1, p.skyBottom || p.tint);
+  ctx.globalAlpha = p.tintAlpha;
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/* ---------------------------------------------------------- level chips */
+const CHIP_W = 34, CHIP_H = 18, CHIP_GAP = 6;
+function chipRect(cx, y, i) {
+  const n = LEVELS.length, total = n * CHIP_W + (n - 1) * CHIP_GAP;
+  return { x: Math.round(cx - total / 2) + i * (CHIP_W + CHIP_GAP), y, w: CHIP_W, h: CHIP_H };
+}
+function drawLevelChips(cx, y, selIdx) {
+  LEVELS.forEach((lv, i) => {
+    const r = chipRect(cx, y, i), on = i === selIdx;
+    ctx.fillStyle = on ? '#2a1450' : 'rgba(7,6,13,0.8)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    const col = on ? (Math.floor(state.frame / 10) % 2 ? PAL.lime : PAL.yellow) : '#5a4a80';
+    ctx.fillStyle = col; ctx.fillRect(r.x, r.y, r.w, 1); ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); ctx.fillRect(r.x, r.y, 1, r.h); ctx.fillRect(r.x + r.w - 1, r.y, 1, r.h);
+    drawTextShadow(ctx, String(lv.id), r.x + r.w / 2, r.y + 3, on ? PAL.yellow : PAL.white, '#07060d', 1, 'center');
+    if (lv.hasBoss) { ctx.fillStyle = PAL.magenta; ctx.fillRect(r.x + r.w - 5, r.y + 2, 3, 3); }
+  });
+}
+function chipAt(x, y, cx, cy) {
+  for (let i = 0; i < LEVELS.length; i++) { const r = chipRect(cx, cy, i); if (x >= r.x - 2 && x <= r.x + r.w + 2 && y >= r.y - 3 && y <= r.y + r.h + 3) return i; }
+  return -1;
+}
+
+/* ---------------------------------------------------------- level select */
+let levelSelectFrom = 'title';
+function openLevelSelect(from) { levelSelectFrom = from; setScene('levelselect'); sfx.select(); }
+function lsCardRect(i) {
+  // up to 5 cards per row; more levels wrap onto further rows (modular)
+  const perRow = Math.min(5, LEVELS.length), rows = Math.ceil(LEVELS.length / perRow);
+  const cw = roundMode ? 64 : 80, ch = rows > 1 ? 84 : 118, gap = roundMode ? 6 : 8;
+  const row = Math.floor(i / perRow), col = i % perRow;
+  const inRow = Math.min(perRow, LEVELS.length - row * perRow);
+  const total = inRow * cw + (inRow - 1) * gap;
+  return { x: Math.round(W / 2 - total / 2) + col * (cw + gap), y: 92 + row * (ch + 8), w: cw, h: ch };
+}
+function updateLevelSelect() {
+  const n = LEVELS.length;
+  if (hit('left')) { state.levelIdx = (state.levelIdx + n - 1) % n; sfx.select(); }
+  if (hit('right')) { state.levelIdx = (state.levelIdx + 1) % n; sfx.select(); }
+  if (hit('up')) { state.levelIdx = (state.levelIdx + n - Math.min(5, n)) % n; sfx.select(); }
+  if (hit('down')) { state.levelIdx = (state.levelIdx + Math.min(5, n)) % n; sfx.select(); }
+  for (let i = 0; i < n && i < 9; i++) if (pressed['digit' + (i + 1)]) { state.levelIdx = i; startGame(i); return; }
+  for (const c of clickQueue) {
+    for (let i = 0; i < n; i++) { const r = lsCardRect(i); if (c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h) { state.levelIdx = i; startGame(i); return; } }
+    if (c.y > 270) { setScene(levelSelectFrom === 'pause' ? 'title' : 'title'); sfx.select(); return; }
+  }
+  if (anyHit('start', 'ollie', 'splat')) { startGame(state.levelIdx); return; }
+  if (hit('pause') || hit('select') || hit('levels')) { setScene('title'); sfx.select(); }
+}
+function drawLevelSelect() {
+  cam.x = (state.frame * 0.4) % Math.max(1, L.pxW - W);
+  drawBackground();
+  ctx.fillStyle = 'rgba(7,6,13,0.72)'; ctx.fillRect(0, 0, W, H);
+  drawTextShadow(ctx, 'LEVEL SELECT', W / 2, 22, Math.floor(state.frame / 20) % 2 ? PAL.yellow : PAL.lime, '#07060d', 3, 'center');
+  drawTextShadow(ctx, LEVELS.length + ' STAGES  -  SKATER: ' + PHY.characters[CHARS[state.sel]].name.toUpperCase(), W / 2, 52, PAL.cyan, '#07060d', 1, 'center');
+  drawTextShadow(ctx, '< >  CHANGE SKATER ON TITLE', W / 2, 66, '#b9a8ff', '#07060d', 1, 'center');
+  LEVELS.forEach((lv, i) => {
+    const r = lsCardRect(i), on = i === state.levelIdx;
+    const pal = lv.palette || {};
+    ctx.fillStyle = on ? '#1c0f38' : '#0c0918'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    // theme strip
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + 34);
+    g.addColorStop(0, pal.skyTop || '#120a2a'); g.addColorStop(1, pal.skyBottom || '#2a1060');
+    ctx.fillStyle = g; ctx.fillRect(r.x + 3, r.y + 22, r.w - 6, 34);
+    ctx.fillStyle = pal.accent || PAL.lime; ctx.fillRect(r.x + 3, r.y + 54, r.w - 6, 2);
+    const col = on ? (Math.floor(state.frame / 10) % 2 ? PAL.lime : PAL.yellow) : '#3a2a66';
+    ctx.fillStyle = col; ctx.fillRect(r.x, r.y, r.w, 2); ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2); ctx.fillRect(r.x, r.y, 2, r.h); ctx.fillRect(r.x + r.w - 2, r.y, 2, r.h);
+    drawTextShadow(ctx, 'STAGE ' + lv.id, r.x + r.w / 2, r.y + 8, on ? PAL.yellow : PAL.white, '#07060d', 1, 'center');
+    drawTextShadow(ctx, String(lv.id), r.x + r.w / 2, r.y + 28, PAL.white, '#07060d', 3, 'center');
+    if (lv.hasBoss) drawTextShadow(ctx, 'BOSS', r.x + r.w / 2, r.y + 44, PAL.magenta, '#07060d', 1, 'center');
+    // subtitle wrapped into up to 3 lines
+    const words = String(lv.subtitle).toUpperCase().split(' ');
+    const maxLen = roundMode ? 9 : 12;
+    const lines = []; let cur = '';
+    for (const wd of words) { if ((cur + ' ' + wd).trim().length > maxLen) { lines.push(cur.trim()); cur = wd; } else cur += ' ' + wd; }
+    if (cur.trim()) lines.push(cur.trim());
+    lines.slice(0, 3).forEach((ln, k) => drawTextShadow(ctx, ln, r.x + r.w / 2, r.y + 62 + k * 11, on ? PAL.lime : '#b9a8ff', '#07060d', 1, 'center'));
+    if (on) drawTextShadow(ctx, 'v', r.x + r.w / 2, r.y - 11 + Math.round(Math.sin(state.frame / 6) * 2), PAL.lime, '#07060d', 1, 'center');
+  });
+  const lv = LEVELS[state.levelIdx];
+  drawTextShadow(ctx, String(lv.name).toUpperCase(), W / 2, 236, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'TIME ' + lv.timeLimit + (lv.hasBoss ? '   FINAL BOSS STAGE' : ''), W / 2, 250, PAL.cyan, '#07060d', 1, 'center');
+  if (Math.floor(state.frame / 30) % 2 === 0) drawTextShadow(ctx, 'START / SPACE  PLAY THIS LEVEL', W / 2, 270, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, roundMode ? '< > CHOOSE LEVEL   P / SELECT BACK' : '< > CHOOSE LEVEL   1-' + LEVELS.length + ' QUICK PICK   P / SELECT BACK', W / 2, 290, '#7a6aa0', '#07060d', 1, 'center');
+}
+
+/* ---------------------------------------------------- progression scenes */
+function levelCleared() {
+  if (state.level < LEVELS.length - 1) setScene('stageclear');
+  else setScene('victory');
+}
+function updateStageClear() {
+  if (state.sceneT < 30) return;
+  if (anyHit('start', 'ollie', 'splat') || clickQueue.length) {
+    const keep = { score: state.score, tokens: state.tokens, lives: state.lives };
+    loadLevel(state.level + 1);
+    state.levelIdx = state.level;
+    resetWorld(true);
+    state.score = keep.score; state.tokens = keep.tokens; state.lives = keep.lives;
+    sfx.start(); setScene('play');
+  }
+}
+function drawStageClear() {
+  drawOverlayBox(70, 50, 340, 220, PAL.lime);
+  drawTextShadow(ctx, 'STAGE ' + levelNo() + ' CLEAR!', 240, 64, PAL.lime, '#07060d', 3, 'center');
+  drawTextShadow(ctx, LEVELS[state.level].subtitle.toUpperCase(), 240, 92, PAL.cyan, '#07060d', 1, 'center');
+  const rows = [
+    ['SCORE', String(state.score).padStart(6, '0')],
+    ['DRIP TOKENS', String(state.tokens)],
+    ['LIVES', 'x' + state.lives],
+    ['TIME LEFT', String(Math.max(0, state.time))],
+  ];
+  rows.forEach(([a, b], i) => {
+    drawTextShadow(ctx, a, 130, 112 + i * 14, PAL.cyan);
+    drawTextShadow(ctx, b, 350, 112 + i * 14, PAL.yellow, '#07060d', 1, 'right');
+  });
+  const nx = LEVELS[state.level + 1];
+  if (nx) drawTextShadow(ctx, 'NEXT: ' + String(nx.name).toUpperCase(), 240, 180, PAL.magenta, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'SCORE + LIVES CARRY OVER', 240, 196, '#b9a8ff', '#07060d', 1, 'center');
+  if (Math.floor(state.frame / 30) % 2 === 0) drawTextShadow(ctx, 'START / SPACE  CONTINUE', 240, 222, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'STAGE ' + levelNo() + ' OF ' + LEVELS.length, 240, 248, PAL.purple, '#07060d', 1, 'center');
+}
+function leaveVictory() {
+  if (qualifies(state.score)) { beginNameEntry(true); scoresFrom = 'victory'; return; }
+  setScene('title'); sfx.select();
+}
+function updateVictory() {
+  if (state.sceneT < 30) return;
+  if (anyHit('start', 'ollie', 'splat', 'select') || clickQueue.length) leaveVictory();
+}
+function drawVictory() {
+  ctx.fillStyle = 'rgba(7,6,13,0.55)'; ctx.fillRect(0, 0, W, H);
+  drawOverlayBox(50, 26, 380, 268, PAL.yellow);
+  // celebration sparkles
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 53 + state.frame * (1 + i % 3)) % 370 + 55, y = 30 + ((i * 37 + Math.floor(state.frame * (0.6 + (i % 4) * 0.3))) % 256);
+    ctx.fillStyle = [PAL.lime, PAL.cyan, PAL.magenta, PAL.yellow][i % 4];
+    ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+  }
+  drawTextShadow(ctx, 'CAMPAIGN CLEAR!', 240, 40, Math.floor(state.frame / 12) % 2 ? PAL.yellow : PAL.lime, '#07060d', 3, 'center');
+  drawTextShadow(ctx, 'THE COSMIC OVERLORD IS SPLATTED', 240, 70, PAL.magenta, '#07060d', 1, 'center');
+  const sh = SPR[CHARS[state.sel]];
+  let sc = Math.min(80 / sh.fh, 90 / sh.fw); sc = sc >= 1 ? Math.floor(sc) : sc;
+  drawFrameScaled(ctx, sh, animFrame(sh, 'win', state.frame / 12), 112 - sh.fw * sc / 2, 196 - sh.fh * sc, sc);
+  const rows = [
+    ['SKATER', PHY.characters[CHARS[state.sel]].name.toUpperCase()],
+    ['TOTAL SCORE', String(state.score).padStart(6, '0')],
+    ['DRIP TOKENS', String(state.tokens)],
+    ['LIVES LEFT', 'x' + state.lives],
+    ['STAGES', LEVELS.length + ' / ' + LEVELS.length],
+    ['HI SCORE', String(Math.max(hiScore(), state.score)).padStart(6, '0')],
+  ];
+  rows.forEach(([a, b], i) => {
+    drawTextShadow(ctx, a, 170, 92 + i * 15, PAL.cyan);
+    drawTextShadow(ctx, b, 380, 92 + i * 15, PAL.yellow, '#07060d', 1, 'right');
+  });
+  drawTextShadow(ctx, 'GRAND VICTORY PORTAL REACHED', 240, 200, PAL.cyan, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'THANKS FOR PLAYING SK8 SPL@', 240, 216, PAL.white, '#07060d', 1, 'center');
+  if (Math.floor(state.frame / 30) % 2 === 0) drawTextShadow(ctx, 'START / SPACE  BACK TO TITLE', 240, 240, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'WEAR THE WEIRD', 240, 268, PAL.magenta, '#07060d', 1, 'center');
+}
+
+/* ======================================================= LEVEL 5 PORTAL BOSS */
+// Multi-phase "Cosmic Overlord" glitch-skate boss. Driven entirely by the level's boss block.
+let boss = null, bossShots = [], bossWaves = [];
+function resetBoss(lv) {
+  bossShots = []; bossWaves = [];
+  if (!lv.hasBoss || !lv.boss) { boss = null; return; }
+  const b = lv.boss;
+  boss = {
+    name: b.name || 'BOSS', hp: b.hp || 6, maxHp: b.hp || 6,
+    x: b.spawn.x * TS, y: (b.spawn.y + 1) * TS - 40, w: 44, h: 40,
+    left: b.arenaLeft * TS, right: (b.arenaRight + 1) * TS,
+    triggerX: (b.triggerX != null ? b.triggerX : b.arenaLeft) * TS,
+    active: false, state: 'intro', t: 0, dir: -1, vx: 0, hurtT: 0, flash: 0, dead: false, deadT: 0,
+    phase: 1, swoopFrom: 0, baseY: (b.spawn.y + 1) * TS - 40, introT: 0,
+  };
+}
+function portalLocked() { return !!(boss && !boss.dead); }
+function bossPhase(b) { return b.hp > b.maxHp * 0.66 ? 1 : b.hp > b.maxHp * 0.33 ? 2 : 3; }
+
+function bossHit() {
+  const b = boss;
+  b.hp--; b.hurtT = 30; b.flash = 30;
+  addCombo(b.x + b.w / 2, b.y - 8, 500);
+  burst(b.x + b.w / 2, b.y + b.h / 2, [PAL.lime, PAL.magenta, PAL.yellow, PAL.cyan], 30, 4);
+  world.shake = 10;
+  sfx.splat();
+  if (b.hp <= 0) {
+    b.dead = true; b.deadT = 0; b.state = 'dead';
+    state.score += 5000; popup(b.x, b.y - 16, 'OVERLORD SPLAT! +5000', PAL.yellow);
+    bossShots = []; bossWaves = [];
+    portal.locked = false;
+    popup(portal.x - 8, portal.y - 70, 'PORTAL OPEN!', PAL.lime);
+    sfx.powerup();
+  } else {
+    b.state = 'recover'; b.t = 0;
+    b.phase = bossPhase(b);
+  }
+}
+
+function updateBoss() {
+  const b = boss; if (!b) return;
+  const P = player;
+  // shots & waves live even while... always updated
+  for (const s of bossShots) {
+    s.x += s.vx; s.y += s.vy; s.t++;
+    if (s.kind === 'orb') s.vy += 0.02;
+    if (s.x < cam.x - 40 || s.x > cam.x + W + 40 || s.y > H + 20) s.dead = true;
+    if (!s.dead && !P.dead && !P.won && overlap(P, { x: s.x - 4, y: s.y - 4, w: 8, h: 8 })) { s.dead = true; hurtPlayer(); }
+  }
+  bossShots = bossShots.filter((s) => !s.dead);
+  for (const wv of bossWaves) {
+    wv.x += wv.vx; wv.t++;
+    if (wv.x < b.left - 20 || wv.x > b.right + 20) wv.dead = true;
+    const box = { x: wv.x - 6, y: wv.groundY - 12, w: 12, h: 12 };
+    if (!wv.dead && !P.dead && !P.won && overlap(P, box)) hurtPlayer();
+  }
+  bossWaves = bossWaves.filter((w) => !w.dead);
+
+  if (b.dead) { b.deadT++; if (b.deadT % 6 === 0 && b.deadT < 90) burst(b.x + Math.random() * b.w, b.y + Math.random() * b.h, [PAL.magenta, PAL.lime, PAL.yellow], 8, 3); return; }
+  if (!b.active) {
+    if (P.x + P.w > b.triggerX) { b.active = true; b.state = 'intro'; b.t = 0; popup(P.x - 20, P.y - 30, b.name + '!', PAL.magenta); sfx.launch(); }
+    return;
+  }
+  if (P.dead) return;
+  b.t++;
+  if (b.hurtT > 0) b.hurtT--;
+  if (b.flash > 0) b.flash--;
+  const ph = bossPhase(b);
+  const groundY = 17 * TS;
+  const hoverY = groundY - 40 - 46;          // hovering: out of standing reach
+  const lowY = groundY - 40 - 6;             // swooped low: stompable with an ollie
+  const speed = 0.9 + ph * 0.35;
+  const cx = b.x + b.w / 2;
+
+  switch (b.state) {
+    case 'intro':
+      b.y += (hoverY - b.y) * 0.05;
+      if (b.t > 70) { b.state = 'hover'; b.t = 0; }
+      break;
+    case 'hover': {
+      b.x += b.dir * speed * 0.8;
+      if (b.x < b.left + 8) { b.x = b.left + 8; b.dir = 1; }
+      if (b.x + b.w > b.right - 8) { b.x = b.right - 8 - b.w; b.dir = -1; }
+      b.y = hoverY + Math.round(Math.sin(b.t / 14) * 6);
+      const period = ph === 1 ? 150 : ph === 2 ? 120 : 95;
+      if (b.t > 40 && b.t % period === 0) {
+        const pick = (b.t / period | 0) % 3;
+        if (ph === 1) b.state = pick === 2 ? 'orbtele' : 'lowtele';
+        else if (ph === 2) b.state = pick === 0 ? 'chargetele' : pick === 1 ? 'orbtele' : 'wavetele';
+        else b.state = ['chargetele', 'wavetele', 'orbtele', 'lowtele'][pick + ((b.t / period | 0) % 2)];
+        b.t = 0;
+      }
+      break;
+    }
+    case 'lowtele': // telegraph: flashes, then swoops down and pauses low (vulnerable)
+      b.y += (hoverY - 10 - b.y) * 0.1;
+      if (b.t > 36) { b.state = 'swoop'; b.t = 0; }
+      break;
+    case 'swoop':
+      b.y += (lowY - b.y) * 0.12;
+      // drift toward the player slowly
+      b.x += Math.sign((P.x - cx)) * 0.6;
+      if (b.t > 30) { b.state = 'low'; b.t = 0; }
+      break;
+    case 'low':
+      b.y = lowY + Math.round(Math.sin(b.t / 6) * 2);
+      if (b.t > (ph === 3 ? 70 : 95)) { b.state = 'rise'; b.t = 0; }
+      break;
+    case 'rise':
+      b.y += (hoverY - b.y) * 0.08;
+      if (b.t > 30) { b.state = 'hover'; b.t = 0; }
+      break;
+    case 'orbtele':
+      if (b.t > 30) {
+        b.state = 'hover'; b.t = 1;
+        const n = ph === 3 ? 3 : ph === 2 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const dx = P.x + 8 - cx, dy = P.y + 14 - (b.y + b.h);
+          const d = Math.max(1, Math.hypot(dx, dy));
+          const spread = (i - (n - 1) / 2) * 0.35;
+          bossShots.push({ kind: 'orb', x: cx, y: b.y + b.h - 4, vx: (dx / d) * 2.2 + spread, vy: Math.max(0.4, (dy / d) * 2.2), t: 0 });
+        }
+        sfx.throw();
+      }
+      break;
+    case 'wavetele':
+      if (b.t > 30) { b.state = 'slam'; b.t = 0; }
+      break;
+    case 'slam': { // drops to the floor and releases ground shockwaves both ways
+      b.y += (groundY - 40 - b.y) * 0.2;
+      if (b.y >= groundY - 41) {
+        b.y = groundY - 40;
+        bossWaves.push({ x: cx - 10, vx: -2.4 - ph * 0.3, groundY, t: 0 });
+        bossWaves.push({ x: cx + 10, vx: 2.4 + ph * 0.3, groundY, t: 0 });
+        world.shake = 8; sfx.bump();
+        b.state = 'slamwait'; b.t = 0;
+      }
+      break;
+    }
+    case 'slamwait':
+      if (b.t > 40) { b.state = 'rise'; b.t = 0; }
+      break;
+    case 'chargetele':
+      b.dir = P.x < cx ? -1 : 1;
+      if (b.t > 36) { b.state = 'charge'; b.t = 0; b.y = groundY - 40 - 2; }
+      break;
+    case 'charge': {
+      b.x += b.dir * (3.2 + ph * 0.4);
+      if (state.frame % 3 === 0) particles.push({ x: cx - b.dir * 20, y: b.y + b.h - 4, vx: -b.dir * 1.5, vy: -Math.random(), life: 14, c: PAL.magenta, g: 0.05, sz: 2 });
+      if (b.x < b.left + 4) { b.x = b.left + 4; b.state = 'stun'; b.t = 0; world.shake = 8; }
+      if (b.x + b.w > b.right - 4) { b.x = b.right - 4 - b.w; b.state = 'stun'; b.t = 0; world.shake = 8; }
+      break;
+    }
+    case 'stun': // crashed into the arena edge: dizzy and low = vulnerable
+      if (b.t > (ph === 3 ? 60 : 80)) { b.state = 'rise'; b.t = 0; }
+      break;
+    case 'recover':
+      b.y += (hoverY - b.y) * 0.06;
+      if (b.t > 40) { b.state = 'hover'; b.t = 0; }
+      break;
+  }
+  b.x = Math.max(b.left, Math.min(b.right - b.w, b.x));
+
+  // player contact
+  if (P.won || P.dead || b.state === 'recover' || b.state === 'intro') return;
+  const box = { x: b.x + 4, y: b.y + 4, w: b.w - 8, h: b.h - 4 };
+  if (!overlap(P, box)) return;
+  const vulnerable = b.state === 'low' || b.state === 'swoop' || b.state === 'stun' || b.state === 'slamwait';
+  const prevBottom = P.y + P.h - P.vy;
+  const fromAbove = P.vy > 0 && prevBottom <= b.y + b.h * 0.55 + 2;
+  if (fromAbove && vulnerable) {
+    bossHit();
+    const ollieHeld = held('ollie') || held('up');
+    P.vy = ollieHeld ? PHY.ollie.stompBounceHeld : PHY.ollie.stompBounce;
+    P.jumping = false;
+  } else if (fromAbove) {
+    // armoured top while hovering: bounce off without damage
+    P.vy = PHY.ollie.stompBounce * 0.8; P.jumping = false;
+    sfx.bump();
+  } else if (b.hurtT === 0) hurtPlayer();
+}
+
+function drawBoss() {
+  const b = boss; if (!b) return;
+  const sx = Math.round(b.x - cam.x), sy = Math.round(b.y);
+  // shockwaves
+  for (const wv of bossWaves) {
+    const x = Math.round(wv.x - cam.x), gy = wv.groundY;
+    ctx.fillStyle = PAL.magenta; ctx.fillRect(x - 6, gy - 12, 12, 12);
+    ctx.fillStyle = PAL.yellow; ctx.fillRect(x - 4, gy - 10, 8, 3);
+    ctx.fillStyle = '#ffb0f0'; ctx.fillRect(x - 2, gy - 6, 4, 6);
+  }
+  for (const s of bossShots) {
+    const x = Math.round(s.x - cam.x), y = Math.round(s.y);
+    ctx.fillStyle = (s.t % 6) < 3 ? PAL.cyan : PAL.lime; ctx.fillRect(x - 4, y - 4, 8, 8);
+    ctx.fillStyle = PAL.white; ctx.fillRect(x - 1, y - 2, 2, 2);
+  }
+  if (b.dead && b.deadT > 90) return;
+  if (sx < -60 || sx > W + 20) return;
+  const flash = b.flash > 0 && Math.floor(state.frame / 3) % 2 === 0;
+  const vuln = b.state === 'low' || b.state === 'swoop' || b.state === 'stun' || b.state === 'slamwait';
+  const tele = b.state.endsWith('tele');
+  const body = flash ? PAL.white : '#3a0a5a';
+  const edge = flash ? PAL.yellow : tele ? (Math.floor(state.frame / 4) % 2 ? PAL.yellow : PAL.magenta) : vuln ? PAL.lime : PAL.magenta;
+  // shadow on the ground
+  ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.fillRect(sx + 6, 17 * TS - 2, b.w - 12, 2); ctx.globalAlpha = 1;
+  // hover board
+  const by = sy + b.h - 6;
+  ctx.fillStyle = '#12042a'; ctx.fillRect(sx - 4, by, b.w + 8, 6);
+  ctx.fillStyle = PAL.cyan; ctx.fillRect(sx - 4, by, b.w + 8, 1);
+  ctx.fillStyle = (state.frame % 8) < 4 ? PAL.lime : PAL.yellow; ctx.fillRect(sx + 4, by + 6, 4, 2); ctx.fillRect(sx + b.w - 8, by + 6, 4, 2);
+  // body
+  ctx.fillStyle = edge; ctx.fillRect(sx, sy + 6, b.w, b.h - 12);
+  ctx.fillStyle = body; ctx.fillRect(sx + 2, sy + 8, b.w - 4, b.h - 16);
+  // crown / horns
+  ctx.fillStyle = PAL.yellow; ctx.fillRect(sx + 6, sy, 4, 7); ctx.fillRect(sx + b.w - 10, sy, 4, 7); ctx.fillRect(sx + b.w / 2 - 2, sy - 3, 4, 10);
+  // giant eye
+  const ex = sx + b.w / 2, ey = sy + 20;
+  ctx.fillStyle = PAL.white; ctx.fillRect(ex - 11, ey - 7, 22, 14);
+  const look = player ? Math.sign(player.x - b.x) : 0;
+  ctx.fillStyle = vuln ? PAL.lime : PAL.magenta; ctx.fillRect(ex - 4 + look * 4, ey - 5, 8, 10);
+  ctx.fillStyle = '#07060d'; ctx.fillRect(ex - 1 + look * 4, ey - 3, 3, 6);
+  // mouth
+  ctx.fillStyle = '#07060d'; ctx.fillRect(sx + 10, sy + b.h - 14, b.w - 20, 4);
+  ctx.fillStyle = PAL.white; for (let i = 0; i < 4; i++) ctx.fillRect(sx + 12 + i * 6, sy + b.h - 14, 2, 2);
+  // glitch slices
+  if ((state.frame % 23) < 2 || b.hurtT > 0) {
+    ctx.fillStyle = PAL.cyan; ctx.fillRect(sx - 5, sy + 12 + (state.frame % 7), b.w + 10, 2);
+    ctx.fillStyle = PAL.magenta; ctx.fillRect(sx + 3, sy + 24 - (state.frame % 5), b.w - 2, 1);
+  }
+  if (vuln && !b.dead && Math.floor(state.frame / 8) % 2 === 0) drawTextShadow(ctx, 'STOMP!', sx + b.w / 2, sy - 16, PAL.lime, '#07060d', 1, 'center');
+  else if (tele && !b.dead) drawTextShadow(ctx, '!', sx + b.w / 2, sy - 16, PAL.yellow, '#07060d', 2, 'center');
+  if (b.state === 'stun' && !b.dead) drawTextShadow(ctx, '@', sx + b.w / 2, sy - 14, PAL.yellow, '#07060d', 1, 'center');
+}
+
+function drawBossBar() {
+  const b = boss; if (!b || !b.active) return;
+  const w = 120, x = 240 - w / 2, y = roundMode ? 50 : 24;
+  ctx.fillStyle = 'rgba(7,6,13,0.78)'; ctx.fillRect(x - 4, y - 10, w + 8, 20);
+  drawTextShadow(ctx, b.name, 240, y - 9, PAL.magenta, '#07060d', 1, 'center');
+  for (let i = 0; i < b.maxHp; i++) {
+    const cw = Math.floor(w / b.maxHp) - 2;
+    ctx.fillStyle = i < b.hp ? (b.flash > 0 ? PAL.white : PAL.lime) : '#3a2a66';
+    ctx.fillRect(x + i * (cw + 2), y + 1, cw, 6);
+  }
+}
