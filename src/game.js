@@ -579,12 +579,21 @@ function updateFx() {
 }
 
 /* ------------------------------------------------------------ RENDER */
+// active skater's 3-layer parallax set (per-character backgrounds), else the shared art set
+function activeBackground() {
+  if (!ART) return null;
+  const set = ART.bgSets && ART.bgSets[CHARS[state.sel]];
+  if (set && set.length) return set;
+  if (ART.bg) return ART.bg.map((img, i) => ({ img, factor: [0.0, 0.25, 0.5][i] }));
+  return null;
+}
 function drawBackground() {
-  if (ART && ART.bg) {
-    const factors = [0.0, 0.25, 0.5];
+  const bgSet = activeBackground();
+  if (bgSet) {
     ctx.fillStyle = PAL.void; ctx.fillRect(0, 0, W, H);
-    ART.bg.forEach((img, i) => {
-      const off = Math.round(cam.x * factors[i]) % W;
+    bgSet.forEach((layer) => {
+      const img = layer.img;
+      const off = Math.round(cam.x * layer.factor) % W;
       const o = ((off % W) + W) % W;
       ctx.drawImage(img, -o, 0);
       if (o > 0) ctx.drawImage(img, W - o, 0);
@@ -903,7 +912,7 @@ function drawTitle() {
   cam.x = (state.frame * 0.4) % (L.pxW - W);
   drawBackground();
   // ground strip
-  if (ART && ART.bg) { ctx.fillStyle = 'rgba(7,6,13,0.7)'; ctx.fillRect(0, 290, W, 30); }
+  if (activeBackground()) { ctx.fillStyle = 'rgba(7,6,13,0.7)'; ctx.fillRect(0, 290, W, 30); }
   else { ctx.fillStyle = '#120c22'; ctx.fillRect(0, 286, W, 34); ctx.fillStyle = PAL.lime; ctx.fillRect(0, 286, W, 2); }
   if (ART && ART.logo) ctx.drawImage(ART.logo, 0, 0, 192, 64, 240 - 144, 14, 288, 96);
   else bigLogo(W / 2, 22, 5);

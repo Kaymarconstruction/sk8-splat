@@ -69,6 +69,7 @@ Game Art Director manifest (`assets` keyed by file name, `dropInSheets`) and use
 - `enemies.png` 72×72, 24×24 (row 0 cone_creep, row 1 slime_hop, row 2 cop_drone)
 - `items_fx.png` 64×64, 16×16
 - `bg_layer0_sky.png`, `bg_layer1_skyline.png`, `bg_layer2_skatepark.png` (parallax 0, 0.25, 0.5)
+- Per-character parallax (v4): `manifest.json` → `backgrounds_by_character.{squatch,dead_shift,alien}.layer0..2` = `{file, scroll_factor}` (0.1 / 0.35 / 0.65). All 9 background PNGs are preloaded; the Title screen preview and Level 1 use the selected skater's set. If `backgrounds_by_character` is missing, the top-level `parallax` list is used. `window.SK8.sprites.backgrounds` shows which set each skater got.
 - `logo_sk8_splat.png` 192×64, `hud_ui.png`
 
 Any sheet that is missing falls back to procedural neon-on-black art, so the game always runs.

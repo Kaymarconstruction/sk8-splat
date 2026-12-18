@@ -583,7 +583,38 @@ export async function loadSprites(baseUrls = ['../art/', './art/', 'art/']) {
     if (extras['hud_ui.png']) { const d = fromArt('hud_ui.png', artAssets['hud_ui.png']); d.image = extras['hud_ui.png']; sheets.hud = d; }
   }
   const bg = ['bg_layer0_sky.png', 'bg_layer1_skyline.png', 'bg_layer2_skatepark.png'].map((f) => extras[f] || null);
-  return { sheets, report, bg: bg.every(Boolean) ? bg : null, logo: extras['logo_sk8_splat.png'] || null };
+  const defaultFactors = [0.0, 0.25, 0.5];
+  const topParallax = art && Array.isArray(art.parallax) ? art.parallax : null;
+  const fallbackSet = bg.every(Boolean)
+    ? bg.map((img, i) => ({ img, file: ['bg_layer0_sky.png', 'bg_layer1_skyline.png', 'bg_layer2_skatepark.png'][i], factor: topParallax && topParallax[i] && typeof topParallax[i].scrollFactor === 'number' ? topParallax[i].scrollFactor : defaultFactors[i] }))
+    : null;
+  // per-character 3-layer parallax sets (manifest.backgrounds_by_character), falling back to the top-level parallax set
+  const bgSets = {};
+  const byChar = art && art.backgrounds_by_character && typeof art.backgrounds_by_character === 'object' ? art.backgrounds_by_character : null;
+  report.backgrounds = {};
+  for (const ch of ['squatch', 'dead_shift', 'alien']) {
+    let set = null;
+    const def = byChar && byChar[ch];
+    if (def) {
+      const layers = ['layer0', 'layer1', 'layer2'].map((k) => def[k]).filter((l) => l && l.file);
+      if (layers.length === 3) {
+        const out = [];
+        for (let i = 0; i < 3; i++) {
+          const f = layers[i].file;
+          if (!extras[f]) {
+            const img = await loadImage(artBase + f);
+            if (img) { extras[f] = img; report.loaded[f] = artBase + f; }
+          }
+          const sf = layers[i].scroll_factor != null ? layers[i].scroll_factor : layers[i].scrollFactor;
+          out.push({ img: extras[f] || null, file: f, factor: typeof sf === 'number' ? sf : defaultFactors[i] });
+        }
+        if (out.every((l) => l.img)) set = out;
+      }
+    }
+    if (set) { bgSets[ch] = set; report.backgrounds[ch] = set.map((l) => l.file + '@' + l.factor); }
+    else if (fallbackSet) { bgSets[ch] = fallbackSet; report.backgrounds[ch] = 'fallback: ' + fallbackSet.map((l) => l.file + '@' + l.factor).join(', '); }
+  }
+  return { sheets, report, bg: bg.every(Boolean) ? bg : null, bgSets, logo: extras['logo_sk8_splat.png'] || null };
 }
 
 export function anim(sheet, name) {

@@ -3,7 +3,7 @@
   "brand": "Chipee Originals",
   "level": "Level 1 - Neon Concrete / Midnight Skatepark",
   "generated": "2026-12-18",
-  "revision": "v3 - reference-matched 48x48 skaters generated from Mark reference, glossy outlined drips",
+  "revision": "v4 2026-12-18: calm parallax backgrounds (no window grids, no fence mesh); drips/splats reworked as gooey snot balls; decals and tile drips in acid lime #8CFF18, tangerine #FF7918, uv purple #6B1CD6",
   "skaterFrame": {
     "width": 48,
     "height": 48,
@@ -1042,7 +1042,8 @@
           ],
           "frameCount": 4,
           "fps": 8,
-          "loop": true
+          "loop": true,
+          "note": "v4 lime gooey melting snot-glob, 4 wobble frames, one colour. Prototype draws drip_token_1 only for pickups but the HUD icon cycles drip_token_1..3, so all frames stay lime to avoid colour flicker. Per-token orange/purple variants would need a code change."
         },
         "splat_projectile": {
           "row": 1,
@@ -1066,7 +1067,8 @@
           ],
           "frameCount": 4,
           "fps": 12,
-          "loop": true
+          "loop": true,
+          "note": "v4 lime lumpy snot-ball glob with trailing droplets, wobble frames, one colour. Prototype draws splat_drop_1 (frame 0) only."
         },
         "powerup_mega_drip": {
           "row": 2,
@@ -1120,7 +1122,7 @@
           "frameCount": 3,
           "fps": 0,
           "loop": false,
-          "note": "3 static variants"
+          "note": "v4 static variants: col0 acid lime, col1 tangerine orange, col2 uv purple. Prototype picks splat_decal_0..2 by decals.length % 3."
         },
         "1up_star": {
           "row": 3,
@@ -2292,6 +2294,174 @@
         "note": "centre"
       },
       "contents": "Sk8 Spl@ title with drip accents + chipee. badge"
+    },
+    "bg_squatch_layer0_sky.png": {
+      "type": "parallax",
+      "dropIn": false,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.1,
+      "tileHorizontally": true,
+      "opaque": true,
+      "description": "Squatch: opaque #000000 sky, sparse stars, full silver moon, faint aurora wisps"
+    },
+    "bg_squatch_layer1_forest.png": {
+      "type": "parallax",
+      "dropIn": false,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.35,
+      "tileHorizontally": true,
+      "opaque": false,
+      "description": "Squatch: two tiers of dark pine silhouettes, dim mist edge, 15 warm cabin/lantern glows, 7 fireflies"
+    },
+    "bg_squatch_layer2_camp.png": {
+      "type": "parallax",
+      "dropIn": false,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.65,
+      "tileHorizontally": true,
+      "opaque": false,
+      "description": "Squatch: low treeline ridge, framing pine trunks, log cabin with warm windows, wooden ramp, neon mushrooms"
+    },
+    "bg_alien_layer0_sky.png": {
+      "type": "parallax",
+      "dropIn": false,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.1,
+      "tileHorizontally": true,
+      "opaque": true,
+      "description": "Alien: opaque #000000 space, sparse stars, big ringed planet, small distant moon, nebula dust"
+    },
+    "bg_alien_layer1_spires.png": {
+      "type": "parallax",
+      "dropIn": false,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.35,
+      "tileHorizontally": true,
+      "opaque": false,
+      "description": "Alien: dark crystal/monolith spires and domes, 30 sparse chunky energy glyphs, 2 distant UFOs"
+    },
+    "bg_alien_layer2_orbit.png": {
+      "type": "parallax",
+      "dropIn": false,
+      "dimensions": [
+        480,
+        320
+      ],
+      "frameWidth": 480,
+      "frameHeight": 320,
+      "cols": 1,
+      "rows": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "scrollFactor": 0.65,
+      "tileHorizontally": true,
+      "opaque": false,
+      "description": "Alien: low moon-crater ridge, curved alien halfpipe and rail, 3 beacon pods"
     }
+  },
+  "backgrounds_by_character": {
+    "dead_shift": {
+      "layer0": {
+        "file": "bg_layer0_sky.png",
+        "scroll_factor": 0.1
+      },
+      "layer1": {
+        "file": "bg_layer1_skyline.png",
+        "scroll_factor": 0.35
+      },
+      "layer2": {
+        "file": "bg_layer2_skatepark.png",
+        "scroll_factor": 0.65
+      },
+      "theme": "Midnight City Skatepark"
+    },
+    "squatch": {
+      "layer0": {
+        "file": "bg_squatch_layer0_sky.png",
+        "scroll_factor": 0.1
+      },
+      "layer1": {
+        "file": "bg_squatch_layer1_forest.png",
+        "scroll_factor": 0.35
+      },
+      "layer2": {
+        "file": "bg_squatch_layer2_camp.png",
+        "scroll_factor": 0.65
+      },
+      "theme": "Midnight Pine Forest / Camp Weird"
+    },
+    "alien": {
+      "layer0": {
+        "file": "bg_alien_layer0_sky.png",
+        "scroll_factor": 0.1
+      },
+      "layer1": {
+        "file": "bg_alien_layer1_spires.png",
+        "scroll_factor": 0.35
+      },
+      "layer2": {
+        "file": "bg_alien_layer2_orbit.png",
+        "scroll_factor": 0.65
+      },
+      "theme": "Deep Cosmic Orbit"
+    },
+    "note": "Each value lists layer0 (sky, opaque), layer1 (mid), layer2 (near), drawn back to front and tiled horizontally. The existing top-level 'parallax' list (Dead Shift set, scroll factors 0.0/0.25/0.5) is unchanged; the scroll factors here are the suggested per-character values. dead_shift points at the existing Midnight City Skatepark set."
   }
 }
