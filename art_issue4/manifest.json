@@ -1,0 +1,276 @@
+{
+  "game": "SK8 SPL@",
+  "issue": 4,
+  "level": 4,
+  "world": "World 03: Deep Cosmic Orbit",
+  "title": "Deep Cosmic Orbit — Captain Glitch",
+  "generated": "2026-12-22",
+  "paletteSource": "/workspace/sk8-splat/art/palette.json",
+  "paletteColors": 34,
+  "colorFormat": "RGB565-exact RGBA (alpha strictly 0 or 255)",
+  "nativeResolution": [
+    480,
+    320
+  ],
+  "roundSafeZone": [
+    466,
+    466
+  ],
+  "fragmentsEntering": 2,
+  "fragmentsRecoveredInLevel4": 1,
+  "fragmentRecoveredColor": "Acid-Lime (#8CFF18)",
+  "fragmentsExiting": 3,
+  "totalFragments": 8,
+  "skaterUnlocked": "Stardust (Playable Skater #4)",
+  "specialModes": [
+    "MODE_PLATFORMER",
+    "MODE_COASTER_GRIND",
+    "MODE_BOSS_ARENA"
+  ],
+  "parallax": [
+    {
+      "file": "parallax_world03_sky.png",
+      "scrollFactor": 0,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    },
+    {
+      "file": "parallax_world03_mid.png",
+      "scrollFactor": 0.25,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    },
+    {
+      "file": "parallax_world03_near.png",
+      "scrollFactor": 0.5,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    }
+  ],
+  "assets": {
+    "player_stardust.png": {
+      "type": "playable_skater_sheet",
+      "dimensions": [
+        288,
+        192
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 6,
+      "rows": 4,
+      "anchor": {
+        "x": 24,
+        "y": 47
+      },
+      "skateboardRule": "2 trucks + 4 attached wheels on every frame",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "skate_star_dash": {
+          "row": 1,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 12,
+          "loop": true
+        },
+        "ollie_nebula_glide": {
+          "row": 2,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "star_splat_and_victory": {
+          "row": 3,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 10,
+          "loop": false
+        }
+      }
+    },
+    "boss_captain_glitch.png": {
+      "type": "boss_sheet",
+      "dimensions": [
+        288,
+        192
+      ],
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "cols": 6,
+      "rows": 4,
+      "anchor": {
+        "x": 24,
+        "y": 47
+      },
+      "skateboardRule": "2 trucks + 4 attached wheels on every frame",
+      "animations": {
+        "idle_lime_deck": {
+          "row": 0,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "lag_dash_clone_split": {
+          "row": 1,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "joystick_reset_undo": {
+          "row": 2,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "restored_smiling_admiral": {
+          "row": 3,
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    "prop_clocktower_face.png": {
+      "type": "prop",
+      "dimensions": [
+        160,
+        160
+      ],
+      "description": "Giant 11:59 / 12:00 Cosmic Clocktower face with grindable gold minute hand and Acid-Lime Prism Fragment crown"
+    },
+    "prop_joystick_console.png": {
+      "type": "prop_strip",
+      "dimensions": [
+        64,
+        32
+      ],
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 2,
+      "description": "Frame 0: Jammed Red Arcade Joystick; Frame 1: Slammed / Crushed Joystick"
+    },
+    "tileset_world03_cosmic_orbit.png": {
+      "type": "tileset",
+      "dimensions": [
+        256,
+        128
+      ],
+      "tileSize": 16,
+      "cols": 16,
+      "rows": 8
+    },
+    "parallax_world03_sky.png": {
+      "type": "parallax",
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true,
+      "opaque": true
+    },
+    "parallax_world03_mid.png": {
+      "type": "parallax",
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    },
+    "parallax_world03_near.png": {
+      "type": "parallax",
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    },
+    "scene_l4_01_stardust_debut.png": {
+      "type": "story_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_l4_02_skyrail_coaster.png": {
+      "type": "gameplay_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_l4_03_captain_glitch_1200.png": {
+      "type": "story_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    }
+  }
+}

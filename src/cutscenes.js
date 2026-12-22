@@ -33,13 +33,13 @@ const BEATS = {
       visual: 'dr_void_rift',
     },
     {
-      speakerIdx: 3, speaker: 'SHATTERED!', accent: PAL.magenta, sfxOnEnter: 'prismShatter',
+      speakerIdx: 3, speaker: 'SHATTERED!', accent: PAL.magenta, sfxOnEnter: 'prismShatter', hasBakedBox: true,
       line1: 'ALL 8 PRISM FRAGMENTS SCATTER ACROSS THE WORLDS!',
       line2: 'MIDNIGHT CITY DRAINS TO MONOCHROME...',
       visual: 'scene_02',
     },
     {
-      speakerIdx: 1, speaker: 'DEAD SHIFT', accent: PAL.cyan, sfxOnEnter: 'sludgeSpawn',
+      speakerIdx: 1, speaker: 'DEAD SHIFT', accent: PAL.cyan, sfxOnEnter: 'sludgeSpawn', hasTopBanner: true,
       line1: 'VOID SKATERS ARE RISING FROM THE SLUDGE!',
       line2: 'SPLAT THROUGH THEM TO THE ROOFTOP RAIL!',
       visual: 'scene_03',
@@ -121,7 +121,7 @@ const BEATS = {
   ],
   i3_restored: [
     {
-      speakerIdx: 2, speaker: 'OLD TIMBER & SQUATCH - FRAGMENTS 2 / 8', accent: PAL.orange, sfxOnEnter: 'forestRestoreChime', hasBakedBox: true, hasTopBanner: true,
+      speakerIdx: 2, speaker: 'OLD TIMBER & SQUATCH - FRAGMENTS 2/8', accent: PAL.orange, sfxOnEnter: 'forestRestoreChime', hasBakedBox: true, hasTopBanner: true,
       line1: '"WELCOME HOME, CUB." - "NEVER LEFT."',
       line2: 'TANGERINE PRISM FRAGMENT RECOVERED!',
       visual: 'scene_l3_03',
@@ -131,6 +131,62 @@ const BEATS = {
       line1: "\"THAT'S... MY NEIGHBOURHOOD. SIX TO GO.\"",
       line2: 'NEXT LEVEL: LEVEL 4 - DEEP COSMIC ORBIT!',
       visual: 'scene_l3_03',
+    },
+  ],
+  i4_intro: [
+    {
+      speakerIdx: 0, speaker: 'CHIPEE - DEEP COSMIC ORBIT', accent: PAL.lime, sfxOnEnter: 'spotlight',
+      line1: '"HOME SWEET ORBIT! LOOK - THE ORBIT RUSH BILLBOARD!"',
+      line2: 'WAIT... WHY IS THE CLOCK STUCK AT 11:59?!',
+      visual: 'orbit_portal',
+    },
+  ],
+  i4_stardust: [
+    {
+      speakerIdx: 4, speaker: 'STARDUST - COSMIC REBEL', accent: PAL.cyan, sfxOnEnter: 'starZip', hasBakedBox: true, hasTopBanner: true,
+      line1: '"RESET FORTY-TWO. I NEVER DO THE SAME TRICK TWICE."',
+      line2: "\"THE LOOP CAN'T PIN ME DOWN. FOLLOW ME TO THE SKY-RAILS!\"",
+      visual: 'scene_l4_01',
+    },
+    {
+      speakerIdx: 0, speaker: 'CHIPEE - ORBIT RUSH COASTER', accent: PAL.lime, sfxOnEnter: 'spotlight', hasBakedBox: true, hasTopBanner: true,
+      line1: 'ONE LAP TO CLOCKTOWER STADIUM - ABOUT TWO MINUTES!',
+      line2: 'SHRED THE SKY-RAILS & BREAK THE 11:59 LOOP!',
+      visual: 'scene_l4_01',
+    },
+  ],
+  i4_boss_intro: [
+    {
+      speakerIdx: 3, speaker: 'CAPTAIN GLITCH - ORBIT RUSH', accent: PAL.magenta, sfxOnEnter: 'crtBuzz',
+      line1: '"WELCOME BACK... TO ORBIT RUSH!"',
+      line2: '"IF THE CLOCK NEVER REACHES MIDNIGHT, NOTHING CAN BREAK!"',
+      visual: 'clocktower_boss',
+    },
+    {
+      speakerIdx: 4, speaker: 'STARDUST - PATTERN BREAKER', accent: PAL.cyan, sfxOnEnter: 'starZip',
+      line1: "\"HE'S LOOPING TOO! MIX 3 UNIQUE MOVES TO DESYNC HIM!\"",
+      line2: 'THEN SLAM HIS RED JOYSTICK & GRIND THE MINUTE HAND TO 12:00!',
+      visual: 'clocktower_boss',
+    },
+  ],
+  i4_restored: [
+    {
+      speakerIdx: 0, speaker: '12:00! DING! - FRAGMENTS 3/8', accent: PAL.lime, sfxOnEnter: 'clockDing', hasBakedBox: true, hasTopBanner: true,
+      line1: "\"IT'S OKAY, CAPTAIN. YOU CAN LET GO.\"",
+      line2: 'CAPTAIN GLITCH: "CHIPEE? ...NUMBER ONE FAN?" - "ALWAYS."',
+      visual: 'scene_l4_03',
+    },
+    {
+      speakerIdx: 4, speaker: 'STARDUST UNLOCKED! (SKATER #4)', accent: PAL.cyan, sfxOnEnter: 'orbitRestoreChime', hasBakedBox: true, hasTopBanner: true,
+      line1: 'ACID-LIME PRISM FRAGMENT RECOVERED! (3 / 8)',
+      line2: "STARDUST: \"I'M IN. DON'T ASK ME TO REPEAT MYSELF.\"",
+      visual: 'scene_l4_03',
+    },
+    {
+      speakerIdx: 2, speaker: 'COMING SOON - LEVEL 5 TEASER', accent: PAL.magenta, sfxOnEnter: 'spotlight', hasBakedBox: true, hasTopBanner: true,
+      line1: 'A GIANT PURPLE MUSHROOM PORTAL OPENS! "FIVE TO GO."',
+      line2: 'NEXT LEVEL: MUSHROOM MAYHEM - KING SPORE (COMING SOON)',
+      visual: 'scene_l4_03',
     },
   ],
 };
@@ -272,13 +328,29 @@ export function createCutscene(kind, onDone) {
       i = j + 1;
     }
     if (row.length) rows.push(row);
+    // Avoid an orphaned 1-2 character final row (e.g. a lone "8") by balancing with previous row
+    if (rows.length >= 2) {
+      const last = rows[rows.length - 1];
+      const prev = rows[rows.length - 2];
+      if (last.length <= 2) {
+        let sp = -1;
+        for (let k = prev.length - 1; k >= 0; k--) { if (prev[k].ch === ' ') { sp = k; break; } }
+        if (sp > 0) {
+          const moved = prev.slice(sp + 1);
+          if (moved.length + 1 + last.length <= maxChars) {
+            rows[rows.length - 2] = prev.slice(0, sp);
+            rows[rows.length - 1] = moved.concat([{ ch: ' ', idx: prev[sp].idx }], last);
+          }
+        }
+      }
+    }
     return rows;
   }
   function revealRows(rows, shownUpTo) {
     return rows.map((r) => r.filter((c) => c.idx < shownUpTo).map((c) => c.ch).join(''));
   }
 
-  function drawCaption(ctx, i1, b) {
+  function drawCaption(ctx, i1, i4, b) {
     const tot1 = b.line1 ? b.line1.length : 0;
     const shown = Math.floor(charProgress);
     const complete = isTypingComplete();
@@ -287,15 +359,15 @@ export function createCutscene(kind, onDone) {
     const cx = Math.round(W / 2);
 
     if (globalThis.__SK8_ROUND) {
-      // Cover any baked bottom boxes on story scenes
+      // Cover any baked bottom boxes on story scenes (full width so nothing peeks beside narrow Round box)
       if (b.hasBakedBox) {
         ctx.fillStyle = '#07060d';
-        ctx.fillRect(52, 244, 376, 76);
+        ctx.fillRect(0, 232, W, 88);
       }
       // Baked top artwork banners are clipped by the circular top arc: mask the whole top band.
       if (b.hasTopBanner) {
         ctx.fillStyle = '#07060d';
-        ctx.fillRect(0, 0, W, 48);
+        ctx.fillRect(0, 0, W, 52);
       }
       // SKIP pill below the masked banner band, inside the circular safe zone
       ctx.fillStyle = 'rgba(7,6,13,0.9)';
@@ -346,7 +418,7 @@ export function createCutscene(kind, onDone) {
     }
     if (b.hasTopBanner) {
       ctx.fillStyle = '#07060d';
-      ctx.fillRect(50, 6, 380, 38);
+      ctx.fillRect(44, 4, 392, 52);
     }
 
     // Small SKIP pill top-right
@@ -380,7 +452,8 @@ export function createCutscene(kind, onDone) {
       ctx.fillRect(bx + 8, by + 12, 36, 36);
       ctx.strokeStyle = accent; ctx.lineWidth = 1;
       ctx.strokeRect(bx + 8, by + 12, 36, 36);
-      i1.drawPortrait(ctx, b.speakerIdx, bx + 14, by + 18, 1);
+      if (b.speakerIdx === 4 && i4) i4.drawStardustPortrait(ctx, bx + 14, by + 18, 1);
+      else i1.drawPortrait(ctx, b.speakerIdx, bx + 14, by + 18, 1);
     }
 
     drawTextShadow(ctx, b.speaker, tx, by + 8, accent, 1);
@@ -401,7 +474,7 @@ export function createCutscene(kind, onDone) {
     }
   }
 
-  function draw(ctx, i1, i2, i3) {
+  function draw(ctx, i1, i2, i3, i4) {
     ctx.fillStyle = PAL.void;
     ctx.fillRect(0, 0, W, H);
     const b = currentBeat();
@@ -498,9 +571,40 @@ export function createCutscene(kind, onDone) {
     } else if (b.visual === 'scene_l3_03') {
       const sc = i3 && i3.images['scene_l3_03_camp_restored.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
+    } else if (b.visual === 'orbit_portal') {
+      if (i4) {
+        for (const l of i4.orbitBg) {
+          if (!l || !l.img) continue;
+          const ox = -((t * 0.45 * l.factor) % W + W) % W;
+          ctx.drawImage(l.img, Math.round(ox), 0);
+          ctx.drawImage(l.img, Math.round(ox + W), 0);
+        }
+      }
+      const pulse = 1 + Math.sin(t * 0.16) * 0.3;
+      ctx.fillStyle = 'rgba(92,255,59,0.34)';
+      ctx.beginPath(); ctx.arc(W / 2, 114, 18 * pulse, 0, Math.PI * 2); ctx.fill();
+      i1.drawFragment(ctx, 0, W / 2, 114, 2);
+    } else if (b.visual === 'scene_l4_01') {
+      const sc = i4 && i4.images['scene_l4_01_stardust_debut.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+    } else if (b.visual === 'clocktower_boss') {
+      if (i4) {
+        for (const l of i4.orbitBg) {
+          if (!l || !l.img) continue;
+          const ox = -((t * 0.35 * l.factor) % W + W) % W;
+          ctx.drawImage(l.img, Math.round(ox), 0);
+          ctx.drawImage(l.img, Math.round(ox + W), 0);
+        }
+        i4.drawClocktower(ctx, W / 2, 128, 0.9);
+        i4.drawCaptainGlitch(ctx, 'idle', t * 0.14, W / 2 + 54, 198, true, 1.15);
+        i4.drawJoystick(ctx, 0, W / 2 - 48, 200, 1);
+      }
+    } else if (b.visual === 'scene_l4_03') {
+      const sc = i4 && i4.images['scene_l4_03_captain_glitch_1200.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
     }
 
-    drawCaption(ctx, i1, b);
+    drawCaption(ctx, i1, i4, b);
   }
 
   return {

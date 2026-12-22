@@ -1,4 +1,4 @@
-// SK8 SPL@ - Campaign Engine (Levels 1, 2 & 3 Playable; Modular for Levels 1–4)
+// SK8 SPL@ - Campaign Engine (Levels 1–4 Fully Playable; Level 5 Teased)
 // Fixed 60 Hz logic, 480x320 landscape + 466x466 round AMOLED safe-zone presentation.
 import { loadSprites, drawFrame, PAL } from './sprites.js';
 import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
@@ -7,15 +7,18 @@ import { CAMPAIGN_ISSUES, ROSTER } from './issues/registry.js';
 import { loadIssue1Assets } from './issues/issue1_assets.js';
 import { loadIssue2Assets } from './issues/issue2_assets.js';
 import { loadIssue3Assets } from './issues/issue3_assets.js';
+import { loadIssue4Assets } from './issues/issue4_assets.js';
 import { buildStage1_1, buildStage1_3 } from './issues/issue1_data.js';
 import { buildStage2_1, buildStage2_2 } from './issues/issue2_data.js';
 import { buildStage3_1 } from './issues/issue3_data.js';
+import { buildStage4_1 } from './issues/issue4_data.js';
 import { createPlatformer } from './modes/platformer.js';
 import { createHalfpipe } from './modes/halfpipe.js';
 import { createCoaster } from './modes/coaster.js';
 import { createDownhill } from './modes/downhill.js';
 import { createBossArena } from './modes/boss_arena.js';
 import { createTimberBossArena } from './modes/boss_timber.js';
+import { createGlitchBossArena } from './modes/boss_glitch.js';
 import { createCutscene } from './cutscenes.js';
 import {
   getLeaderboard,
@@ -31,7 +34,7 @@ import {
 } from './leaderboard.js';
 
 const W = 480, H = 320, ROUND = 466;
-const PLAYABLE_LEVEL_COUNT = 3;
+const PLAYABLE_LEVEL_COUNT = 4;
 const screen = document.getElementById('game');
 const sctx = screen.getContext('2d');
 const canvas = document.createElement('canvas');
@@ -197,13 +200,20 @@ function fitViewport() {
 window.addEventListener('resize', fitViewport);
 
 /* ------------------------------------------------------------ GAME STATE */
-let PHY, ART, I1, I2, I3;
+let PHY, ART, I1, I2, I3, I4;
 function loadSavedFragments() {
   try { return Math.max(0, Math.min(8, Number(localStorage.getItem('sk8_splat_fragments')) || 0)); }
   catch { return 0; }
 }
 function saveFragments(n) {
   try { localStorage.setItem('sk8_splat_fragments', String(n)); } catch {}
+}
+function loadStardustUnlocked() {
+  try { return localStorage.getItem('sk8_splat_stardust_unlocked') === '1' || loadSavedFragments() >= 3; }
+  catch { return false; }
+}
+function saveStardustUnlocked(v) {
+  try { localStorage.setItem('sk8_splat_stardust_unlocked', v ? '1' : '0'); } catch {}
 }
 
 const state = {
@@ -220,6 +230,7 @@ const state = {
   tokens: 0,
   lives: 3,
   fragments: loadSavedFragments(),
+  stardustUnlocked: loadStardustUnlocked(),
   tick: 0,
 };
 
@@ -268,6 +279,21 @@ function finishLevel() {
     openInitialsFlow('complete');
   } else {
     state.scene = 'complete';
+  }
+}
+
+function unlockStardust() {
+  if (!state.stardustUnlocked) {
+    state.stardustUnlocked = true;
+    saveStardustUnlocked(true);
+  }
+}
+
+function drawSkaterPortrait(ctx, ch, x, y, scale = 1) {
+  if (ch && ch.id === 'stardust' && I4) {
+    I4.drawStardustPortrait(ctx, x, y, scale);
+  } else {
+    I1.drawPortrait(ctx, ch ? ch.portraitIdx : 0, x, y, scale);
   }
 }
 
@@ -391,6 +417,49 @@ function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
         activeCutscene = createCutscene('i3_restored', () => finishLevel());
       }, loseLife);
     }
+  } else if (state.issueIdx === 3) {
+    if (withIntro && idx === 0) {
+      cgGameplayStop();
+      state.scene = 'cutscene';
+      activeCutscene = createCutscene('i4_intro', () => startStage(0, false, 3));
+      return;
+    }
+    if (idx === 0) {
+      activeMode = createPlatformer(buildStage4_1(), chId, PHY, () => {
+        cgGameplayStop();
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i4_stardust', () => startStage(1, false, 3));
+      }, loseLife);
+    } else if (idx === 1) {
+      activeMode = createCoaster(chId, () => {
+        unlockStardust();
+        startStage(2, false, 3);
+      }, loseLife, {
+        theme: 'orbit_coaster',
+        goalLabel: 'STADIUM GATE',
+        clearBanner: '11:59 GATE! MIX YOUR TRICKS!',
+      });
+    } else if (idx === 2) {
+      unlockStardust();
+      activeMode = createCoaster(chId, () => {
+        cgGameplayStop();
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i4_boss_intro', () => startStage(3, false, 3));
+      }, loseLife, {
+        theme: 'starlight_breaker',
+        goalLabel: 'CLOCKTOWER',
+        clearBanner: 'CLOCKTOWER STADIUM OPEN!',
+      });
+    } else if (idx === 3) {
+      activeMode = createGlitchBossArena(chId, () => {
+        awardFragments(3);
+        unlockStardust();
+        cgGameplayStop();
+        cgHappytime();
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i4_restored', () => finishLevel());
+      }, loseLife);
+    }
   }
   state.scene = 'play';
   cgGameplayStart();
@@ -418,6 +487,12 @@ const GALLERY_ITEMS = [
   { pack: 3, file: 'scene_l3_03_camp_restored.png', label: 'LEVEL 3 - CAMP WEIRD RESTORED (2/8)' },
   { pack: 3, file: 'issue3_level3_story_scenes_2x.png', label: 'LEVEL 3 - STORY SCENES SHEET (CAMP WEIRD)' },
   { pack: 3, file: 'issue3_level3_sheets_2x.png', label: 'LEVEL 3 - TIMBER TERROR AUDIT SHEET (12/12)' },
+  { pack: 4, file: 'scene_l4_01_stardust_debut.png', label: 'LEVEL 4 - STARDUST DEBUT IN DEEP COSMIC ORBIT' },
+  { pack: 4, file: 'scene_l4_02_skyrail_coaster.png', label: 'LEVEL 4 - 3-LANE SKY-RAIL COASTER LOOP BREAKER' },
+  { pack: 4, file: 'scene_l4_03_captain_glitch_1200.png', label: 'LEVEL 4 - 12:00 CLOCKTOWER RESTORED (3/8)' },
+  { pack: 4, file: 'player_stardust.png', label: 'LEVEL 4 - PLAYABLE SKATER #4: STARDUST SHEET' },
+  { pack: 4, file: 'issue4_level4_story_scenes_2x.png', label: 'LEVEL 4 - STORY SCENES SHEET (COSMIC ORBIT)' },
+  { pack: 4, file: 'issue4_level4_sheets_2x.png', label: 'LEVEL 4 - CAPTAIN GLITCH AUDIT SHEET (13/13)' },
 ];
 
 const ROUND_LEVEL_CARDS = { x0: 112, w: 124, gap: 8, y0: 68, h: 48, rowGap: 4 };
@@ -430,18 +505,20 @@ function update() {
   if (inp.hit('mute')) toggleMute();
 
   if (state.scene === 'title') {
-    if (inp.hit('left')) { state.charIdx = (state.charIdx + ROSTER.length - 1) % ROSTER.length; sfx.ui(); }
-    if (inp.hit('right')) { state.charIdx = (state.charIdx + 1) % ROSTER.length; sfx.ui(); }
+    const maxChars = state.stardustUnlocked ? ROSTER.length : 3;
+    if (inp.hit('left')) { state.charIdx = (state.charIdx + maxChars - 1) % maxChars; sfx.ui(); }
+    if (inp.hit('right')) { state.charIdx = (state.charIdx + 1) % maxChars; sfx.ui(); }
     if (inp.hit('issues')) { state.scene = 'issues'; sfx.ui(); }
     if (inp.hit('scores')) { sfx.ui(); openLeaderboard('title', 0); }
     if (inp.hit('gallery')) { state.galleryReturn = 'title'; state.scene = 'gallery'; sfx.ui(); }
     if (inp.hit('start') || inp.hit('ollie')) { sfx.ui(); startCampaign(state.issueIdx); }
     for (const c of clickQueue) {
       if (c.y >= 150 && c.y <= 224) {
-        if (c.x < 185) state.charIdx = 0;
-        else if (c.x < 295) state.charIdx = 1;
-        else state.charIdx = 2;
-        sfx.ui();
+        const picked = roundMode ? Math.floor((c.x - 106) / 68) : Math.floor((c.x - 16) / 114);
+        if (picked >= 0 && picked < ROSTER.length && (picked < 3 || state.stardustUnlocked)) {
+          state.charIdx = picked;
+          sfx.ui();
+        }
       } else if (roundMode) {
         if (c.y >= 234 && c.y < 252 && c.x >= 144 && c.x <= 336) { sfx.ui(); startCampaign(state.issueIdx); }
         else if (c.y >= 252 && c.y < 270) {
@@ -473,7 +550,7 @@ function update() {
     for (const c of clickQueue) {
       if (roundMode) {
         if (c.y >= 44 && c.y <= 64) {
-          const idx = Math.floor((c.x - 122) / 80);
+          const idx = Math.floor((c.x - 116) / 62);
           if (idx >= 0 && idx < PLAYABLE_LEVEL_COUNT) { state.issueIdx = idx; sfx.ui(); }
           continue;
         }
@@ -486,7 +563,7 @@ function update() {
         }
       } else {
         if (c.y >= 38 && c.y <= 65) {
-          const idx = Math.floor((c.x - 14) / 152);
+          const idx = Math.floor((c.x - 14) / 114);
           if (idx >= 0 && idx < PLAYABLE_LEVEL_COUNT) { state.issueIdx = idx; sfx.ui(); }
         } else if (c.y >= 88 && c.y <= 166) {
           const idx = Math.floor((c.x - 16) / 112);
@@ -554,7 +631,7 @@ function drawTitle() {
     drawTextShadow(ctx, 'SK8 SPL@', 190, 26, PAL.lime, 2);
   }
 
-  const subTxt = roundMode ? 'LEVELS 1-3 PLAYABLE' : 'LEVELS 1-3 - PRISM CORE + REAPER + TIMBER';
+  const subTxt = roundMode ? 'LEVELS 1-4 PLAYABLE' : 'LEVELS 1-4 - PRISM CORE TO CAPTAIN GLITCH';
   drawTextShadow(ctx, subTxt, Math.round(W / 2), 86, PAL.cyan, '#07060d', 1, 'center');
   ctx.fillStyle = 'rgba(7,6,13,0.88)';
   ctx.fillRect(140, 102, 200, 18);
@@ -563,23 +640,31 @@ function drawTitle() {
   drawTextShadow(ctx, 'PRISM FRAGMENT LEDGER: ' + state.fragments + ' / 8', Math.round(W / 2), 107, PAL.yellow, '#07060d', 1, 'center');
 
   I1.drawPrismCore(ctx, state.tick * 0.14, 52, 134, 1);
-  if (I3) I3.drawTimberTerror(ctx, 'idle', state.tick * 0.1, W - 52, 152, false, 0.72);
+  if (I4) I4.drawCaptainGlitch(ctx, 'idle', state.tick * 0.12, W - 52, 148, true, 1.1);
+  else if (I3) I3.drawTimberTerror(ctx, 'idle', state.tick * 0.1, W - 52, 152, false, 0.72);
   else if (I2) I2.drawReaper(ctx, 'idle', state.tick * 0.12, W - 50, 146, true, 1);
 
   drawTextShadow(ctx, 'SELECT SKATER (LEFT / RIGHT)', Math.round(W / 2), 134, PAL.white, '#07060d', 1, 'center');
   ROSTER.forEach((ch, idx) => {
-    const cw = roundMode ? 88 : 106;
-    const bx = roundMode ? 104 + idx * 94 : 66 + idx * 124, by = 150;
+    const locked = idx === 3 && !state.stardustUnlocked;
+    const cw = roundMode ? 64 : 106;
+    const bx = roundMode ? 106 + idx * 68 : 16 + idx * 114, by = 150;
     const chh = roundMode ? 64 : 74;
     const sel = idx === state.charIdx;
     ctx.fillStyle = sel ? 'rgba(34,20,66,0.95)' : 'rgba(12,8,24,0.82)';
     ctx.fillRect(bx, by, cw, chh);
-    ctx.strokeStyle = sel ? ch.accent : '#3a2a66';
+    ctx.strokeStyle = sel ? ch.accent : (locked ? '#281d44' : '#3a2a66');
     ctx.lineWidth = sel ? 2 : 1;
     ctx.strokeRect(bx, by, cw, chh);
     const sh = ART.sheets[ch.id];
-    drawFrame(ctx, sh, sel ? 'skate' : 'idle', bx + Math.round(cw / 2) - 24, by + 4, false, state.tick / 8);
-    drawTextShadow(ctx, ch.name, bx + Math.round((cw - textWidth(ch.name)) / 2), by + (roundMode ? 52 : 56), sel ? ch.accent : PAL.white, 1);
+    if (sh) {
+      ctx.save();
+      if (locked) ctx.globalAlpha = 0.35;
+      drawFrame(ctx, sh, sel ? 'skate' : 'idle', bx + Math.round(cw / 2) - 24, by + 4, false, state.tick / 8);
+      ctx.restore();
+    }
+    const lbl = locked ? (roundMode ? 'L4 LOCK' : 'L4 UNLOCK') : (roundMode && ch.name === 'DEAD SHIFT' ? 'D.SHIFT' : ch.name);
+    drawTextShadow(ctx, lbl, bx + Math.round(cw / 2), by + (roundMode ? 52 : 56), sel ? ch.accent : (locked ? '#7a6aa0' : PAL.white), '#07060d', 1, 'center');
   });
   const activeCh = currentChar();
   drawTextShadow(ctx, activeCh.role, Math.round((W - textWidth(activeCh.role)) / 2), roundMode ? 220 : 232, activeCh.accent, 1);
@@ -611,8 +696,8 @@ function drawTitle() {
   drawBtn(258, 252, 94, 'H: SCORES', PAL.yellow);
   drawBtn(358, 252, 104, 'G: ART PACK', PAL.magenta);
 
-  const totalLoaded = I1.loadedCount + (I2 ? I2.loadedCount : 0) + (I3 ? I3.loadedCount : 0);
-  const totalCount = I1.totalCount + (I2 ? I2.totalCount : 0) + (I3 ? I3.totalCount : 0);
+  const totalLoaded = I1.loadedCount + (I2 ? I2.loadedCount : 0) + (I3 ? I3.loadedCount : 0) + (I4 ? I4.loadedCount : 0);
+  const totalCount = I1.totalCount + (I2 ? I2.totalCount : 0) + (I3 ? I3.totalCount : 0) + (I4 ? I4.totalCount : 0);
   drawTextShadow(ctx, totalLoaded + '/' + totalCount + ' ASSETS LOADED - V: ROUND MODE - M: ' + (isMuted() ? 'MUTED' : 'AUDIO ON'), Math.round(W / 2), 292, '#8f7fd0', '#07060d', 1, 'center');
 }
 
@@ -622,17 +707,17 @@ function drawRoundLevels() {
   ctx.fillRect(0, 0, W, H);
   drawTextShadow(ctx, 'LEVEL SELECT - FRAG ' + state.fragments + '/8', cx, 32, PAL.lime, '#07060d', 1, 'center');
 
-  // Clickable LVL 1 / LVL 2 / LVL 3 pills (inside x 122..358)
-  [0, 1, 2].forEach((idx) => {
+  // Clickable L1 / L2 / L3 / L4 pills (inside x 116..364)
+  [0, 1, 2, 3].forEach((idx) => {
     const iss = CAMPAIGN_ISSUES[idx];
     const sel = state.issueIdx === idx;
-    const px = 122 + idx * 80;
+    const px = 116 + idx * 62;
     ctx.fillStyle = sel ? '#2a1a4e' : '#0e0a1a';
-    ctx.fillRect(px, 46, 76, 16);
+    ctx.fillRect(px, 46, 58, 16);
     ctx.strokeStyle = sel ? iss.accent : '#3a2a66';
     ctx.lineWidth = sel ? 2 : 1;
-    ctx.strokeRect(px, 46, 76, 16);
-    drawTextShadow(ctx, iss.shortCode, px + 38, 51, sel ? iss.accent : '#9e8fd8', '#07060d', 1, 'center');
+    ctx.strokeRect(px, 46, 58, 16);
+    drawTextShadow(ctx, 'L' + (idx + 1), px + 29, 51, sel ? iss.accent : '#9e8fd8', '#07060d', 1, 'center');
   });
 
   const G = ROUND_LEVEL_CARDS;
@@ -657,14 +742,13 @@ function drawRoundLevels() {
   const best = getBestScore(state.issueIdx);
   drawTextShadow(ctx, iss.code + ' BEST: ' + String(best).padStart(6, '0'), cx, 174, PAL.yellow, '#07060d', 1, 'center');
 
-  const up = CAMPAIGN_ISSUES[3];
   const rw = 226, rx = cx - Math.round(rw / 2), iy = 190;
   ctx.fillStyle = '#0e0a1a';
   ctx.fillRect(rx, iy, rw, 22);
   ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
   ctx.strokeRect(rx, iy, rw, 22);
-  drawTextShadow(ctx, 'L4 CAPTAIN GLITCH', rx + 6, iy + 7, up.accent, 1);
-  drawTextShadow(ctx, 'COMING NEXT', rx + rw - 6 - textWidth('COMING NEXT'), iy + 7, '#7a6aa0', 1);
+  drawTextShadow(ctx, 'L5: KING SPORE', rx + 6, iy + 7, PAL.magenta, 1);
+  drawTextShadow(ctx, 'COMING SOON', rx + rw - 6 - textWidth('COMING SOON'), iy + 7, '#7a6aa0', 1);
 
   drawTextShadow(ctx, 'UP/DN: LEVEL - 1-4: STAGE', cx, 226, PAL.yellow, '#07060d', 1, 'center');
   drawTextShadow(ctx, 'H: SCORES - G: ART - ESC: TITLE', cx, 240, PAL.cyan, '#07060d', 1, 'center');
@@ -677,18 +761,18 @@ function drawIssues() {
   drawTextShadow(ctx, 'SK8 SPL@ - CAMPAIGN LEVEL SELECT', Math.round(W / 2), 10, PAL.lime, '#07060d', 1, 'center');
   drawTextShadow(ctx, 'FRAGMENT LEDGER: ' + state.fragments + ' / 8', Math.round(W / 2), 23, PAL.yellow, '#07060d', 1, 'center');
 
-  // Level 1, Level 2, Level 3 Selectable Tabs
-  const tabShort = ['PRISM CORE', 'REAPER', 'TIMBER'];
-  [0, 1, 2].forEach((idx) => {
+  // Level 1–4 Selectable Tabs
+  const tabShort = ['PRISM', 'REAPER', 'TIMBER', 'GLITCH'];
+  [0, 1, 2, 3].forEach((idx) => {
     const iss = CAMPAIGN_ISSUES[idx];
     const sel = state.issueIdx === idx;
-    const tx = 14 + idx * 152;
+    const tx = 14 + idx * 114;
     ctx.fillStyle = sel ? '#241545' : '#0e0a1a';
-    ctx.fillRect(tx, 39, 146, 24);
+    ctx.fillRect(tx, 39, 109, 24);
     ctx.strokeStyle = sel ? iss.accent : '#3a2a66';
     ctx.lineWidth = sel ? 2 : 1;
-    ctx.strokeRect(tx, 39, 146, 24);
-    drawTextShadow(ctx, iss.shortCode + ': ' + tabShort[idx], tx + 7, 47, sel ? iss.accent : '#9e8fd8', 1);
+    ctx.strokeRect(tx, 39, 109, 24);
+    drawTextShadow(ctx, 'L' + (idx + 1) + ': ' + tabShort[idx], tx + 6, 47, sel ? iss.accent : '#9e8fd8', 1);
   });
 
   // Active Playable Level Card
@@ -717,16 +801,15 @@ function drawIssues() {
     drawTextShadow(ctx, 'KEY ' + (i + 1), sx + 8, sy + 56, PAL.lime, 1);
   });
 
-  // Level 4 — Coming Next Roadmap Card
-  const up = CAMPAIGN_ISSUES[3];
+  // Level 5 — Coming Soon Teaser Card
   const iy = 194;
   ctx.fillStyle = '#0e0a1a';
   ctx.fillRect(14, iy, W - 28, 46);
   ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
   ctx.strokeRect(14, iy, W - 28, 46);
-  drawTextShadow(ctx, up.code + ': ' + up.title, 24, iy + 9, up.accent, 1);
-  drawTextShadow(ctx, up.world + ' - ' + up.fragmentLabel, 24, iy + 25, '#8f7fd0', 1);
-  drawTextShadow(ctx, 'COMING NEXT', W - 102, iy + 18, '#7a6aa0', 1);
+  drawTextShadow(ctx, 'LEVEL 5: MUSHROOM MAYHEM - KING SPORE', 24, iy + 9, PAL.magenta, 1);
+  drawTextShadow(ctx, 'WORLD 04 - FIVE FRAGMENTS TO GO', 24, iy + 25, '#8f7fd0', 1);
+  drawTextShadow(ctx, 'COMING SOON', W - 102, iy + 18, '#7a6aa0', 1);
 
   drawTextShadow(ctx, 'UP/DN: LEVEL - 1-4: STAGE - H: SCORES - G: ART - ESC: TITLE', Math.round(W / 2), 292, PAL.cyan, '#07060d', 1, 'center');
 }
@@ -735,7 +818,7 @@ function drawGallery() {
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
   const cur = GALLERY_ITEMS[state.galleryIdx % GALLERY_ITEMS.length];
-  const img = cur.pack === 3 ? (I3 && I3.images[cur.file]) : (cur.pack === 2 ? (I2 && I2.images[cur.file]) : I1.images[cur.file]);
+  const img = cur.pack === 4 ? (I4 && I4.images[cur.file]) : (cur.pack === 3 ? (I3 && I3.images[cur.file]) : (cur.pack === 2 ? (I2 && I2.images[cur.file]) : I1.images[cur.file]));
   if (img) {
     const scale = Math.min((W - 24) / img.width, (H - 58) / img.height);
     const dw = Math.round(img.width * scale), dh = Math.round(img.height * scale);
@@ -754,7 +837,7 @@ function drawRoundHUD() {
   ctx.fillStyle = st.drained ? PAL.magenta : PAL.lime;
   ctx.fillRect(132, 78, 216, 1);
 
-  I1.drawPortrait(ctx, ch.portraitIdx, 138, 39, 1);
+  drawSkaterPortrait(ctx, ch, 138, 39, 1);
   drawTextShadow(ctx, 'SCORE ' + String(state.score).padStart(6, '0'), 168, 40, PAL.white, 1);
   drawTextShadow(ctx, 'LIVES ' + state.lives, 168, 52, PAL.lime, 1);
   drawTextShadow(ctx, 'STAGE ' + st.id, 262, 40, st.drained ? PAL.magenta : PAL.cyan, 1);
@@ -779,7 +862,7 @@ function drawHUD() {
   ctx.fillStyle = st.drained ? PAL.magenta : PAL.lime;
   ctx.fillRect(0, 27, W, 1);
 
-  I1.drawPortrait(ctx, ch.portraitIdx, 6, 2, 1);
+  drawSkaterPortrait(ctx, ch, 6, 2, 1);
   drawTextShadow(ctx, 'SCORE ' + String(state.score).padStart(6, '0'), 36, 5, PAL.white, 1);
   drawTextShadow(ctx, 'BEST  ' + String(best).padStart(6, '0'), 36, 17, PAL.yellow, 1);
 
@@ -831,27 +914,41 @@ function render() {
   else if (state.scene === 'issues') drawIssues();
   else if (state.scene === 'leaderboard') drawLeaderboardScreen(ctx, state.lbState, state.tick);
   else if (state.scene === 'initials') {
-    if (activeMode) activeMode.draw(ctx, ART, I1, I2, I3);
+    if (activeMode) activeMode.draw(ctx, ART, I1, I2, I3, I4);
     if (activeInitials) activeInitials.draw(ctx);
   } else if (state.scene === 'gallery') drawGallery();
-  else if (state.scene === 'cutscene') { if (activeCutscene) activeCutscene.draw(ctx, I1, I2, I3); }
+  else if (state.scene === 'cutscene') { if (activeCutscene) activeCutscene.draw(ctx, I1, I2, I3, I4); }
   else if (state.scene === 'play' || state.scene === 'pause' || state.scene === 'gameover') {
-    if (activeMode) activeMode.draw(ctx, ART, I1, I2, I3);
+    if (activeMode) activeMode.draw(ctx, ART, I1, I2, I3, I4);
     drawHUD();
     if (state.scene === 'pause') drawOverlay('PAUSED', 'ENTER: RESUME - R: RESTART STAGE', 'L: LEVEL SELECT - H: HIGH SCORES', PAL.cyan);
     if (state.scene === 'gameover') drawOverlay('WIPEOUT!', 'FINAL SCORE: ' + state.score, 'ENTER: RETRY STAGE - L: LEVEL SELECT', PAL.magenta, 'H: HIGH SCORE LEADERBOARD');
   } else if (state.scene === 'complete') {
-    if (state.issueIdx === 2) {
+    const maskRoundClearBanners = () => {
+      if (!roundMode) return;
+      ctx.fillStyle = '#07060d';
+      ctx.fillRect(0, 0, W, 58);
+      ctx.fillRect(0, 232, W, 88);
+    };
+    if (state.issueIdx === 3) {
+      const sc = I4 && I4.images['scene_l4_03_captain_glitch_1200.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      maskRoundClearBanners();
+      drawOverlay('LEVEL 4 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'STARDUST UNLOCKED! NEXT: LEVEL 5 SOON', PAL.cyan, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
+    } else if (state.issueIdx === 2) {
       const sc = I3 && I3.images['scene_l3_03_camp_restored.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
+      maskRoundClearBanners();
       drawOverlay('LEVEL 3 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'NEXT UP: LEVEL 4 - CAPTAIN GLITCH', PAL.orange, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
     } else if (state.issueIdx === 1) {
       const sc = I2 && I2.images['scene_l2_03_midnight_restored.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
+      maskRoundClearBanners();
       drawOverlay('LEVEL 2 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'NEXT UP: LEVEL 3 - TIMBER TERROR', PAL.magenta, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
     } else {
       const sc = I1.images['scene_04_rooftop_vow.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
+      maskRoundClearBanners();
       drawOverlay('LEVEL 1 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'NEXT UP: LEVEL 2 - THE GRIND REAPER', PAL.lime, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
     }
   }
@@ -862,18 +959,21 @@ function render() {
 async function boot() {
   fitViewport();
   getLeaderboard(); // Initialize persistent seed leaderboard
-  const [phyRes, artRes, i1Res, i2Res, i3Res] = await Promise.all([
+  const [phyRes, artRes, i1Res, i2Res, i3Res, i4Res] = await Promise.all([
     fetch('./data/physics.json', { cache: 'no-cache' }).then((r) => r.json()),
     loadSprites(['./art/', '../art/', 'art/']),
     loadIssue1Assets('./art_issue1/'),
     loadIssue2Assets('./art_issue2/'),
     loadIssue3Assets('./art_issue3/'),
+    loadIssue4Assets('./art_issue4/'),
   ]);
   PHY = phyRes;
   ART = artRes;
   I1 = i1Res;
   I2 = i2Res;
   I3 = i3Res;
+  I4 = i4Res;
+  if (I4 && I4.stardustSheet) ART.sheets.stardust = I4.stardustSheet;
 
   const selectLevelFn = (idx) => { state.issueIdx = Math.max(0, Math.min(PLAYABLE_LEVEL_COUNT - 1, Number(idx) || 0)); };
 
@@ -899,8 +999,12 @@ async function boot() {
       issue3Loaded: I3.loadedCount,
       issue3Total: I3.totalCount,
       issue3Failed: I3.failed,
-      totalAssetsLoaded: I1.loadedCount + I2.loadedCount + I3.loadedCount,
-      totalAssetsCount: I1.totalCount + I2.totalCount + I3.totalCount,
+      issue4Loaded: I4.loadedCount,
+      issue4Total: I4.totalCount,
+      issue4Failed: I4.failed,
+      totalAssetsLoaded: I1.loadedCount + I2.loadedCount + I3.loadedCount + I4.loadedCount,
+      totalAssetsCount: I1.totalCount + I2.totalCount + I3.totalCount + I4.totalCount,
+      stardustUnlocked: state.stardustUnlocked,
       roundMode,
       leaderboardTab: state.lbState.tabIdx,
       cutscene: state.scene === 'cutscene' && activeCutscene && activeCutscene.getBeatState ? activeCutscene.getBeatState() : null,
@@ -908,9 +1012,15 @@ async function boot() {
     }),
     selectIssue: selectLevelFn,
     selectLevel: selectLevelFn,
+    selectChar: (idx) => {
+      const i = Math.max(0, Math.min(ROSTER.length - 1, Number(idx) || 0));
+      if (i === 3) unlockStardust();
+      state.charIdx = i;
+    },
+    unlockStardust: () => unlockStardust(),
     jumpStage: (idxOrId, issueIdx) => {
       state.lives = 3;
-      if (typeof idxOrId === 'string' && /^[123]-[1-4]$/.test(idxOrId)) {
+      if (typeof idxOrId === 'string' && /^[1-4]-[1-4]$/.test(idxOrId)) {
         const [iss, st] = idxOrId.split('-').map(Number);
         startStage(st - 1, false, iss - 1);
       } else {

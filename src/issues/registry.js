@@ -1,5 +1,5 @@
 // SK8 SPL@ Campaign Registry - modular Level 1–4 roadmap.
-// Levels 1, 2 & 3 are fully playable; Level 4 is structured as the next build slot.
+// All 4 campaign levels (Levels 1–4) are fully playable; Level 5 is teased as Coming Soon.
 
 export const CAMPAIGN_ISSUES = [
   {
@@ -60,14 +60,19 @@ export const CAMPAIGN_ISSUES = [
     id: 4,
     code: 'LEVEL 4',
     shortCode: 'LVL 4',
-    title: 'DEEP COSMIC ORBIT - CAPTAIN GLITCH',
-    world: 'WORLD 03: COSMIC ORBIT',
-    status: 'coming_next',
+    title: 'COSMIC ORBIT - CAPTAIN GLITCH',
+    world: 'WORLD 03: DEEP COSMIC ORBIT',
+    status: 'playable',
     fragmentsIn: 2,
     fragmentsOut: 3,
-    fragmentLabel: '2/8 -> 3/8 LIME + STARDUST',
+    fragmentLabel: '2/8 -> 3/8 LIME',
     accent: '#00f5ff',
-    stages: [],
+    stages: [
+      { id: '4-1', name: '4-1 ORBIT HUB + 11:59 PLAZA', mode: 'MODE_PLATFORMER', shortLabel: 'ORBIT HUB', subtitle: 'SECTION 1 - LOW-G ISLANDS + 11:59 LOOP', drained: false },
+      { id: '4-2', name: '4-2 ORBIT RUSH SKY-RAIL COASTER', mode: 'MODE_COASTER_GRIND', shortLabel: 'SKY COASTER', subtitle: 'SECTION 2 - HIGH-SPEED COSMIC RAIL LAP', drained: false },
+      { id: '4-3', name: '4-3 3-LANE STARLIGHT LOOP BREAKER', mode: 'MODE_COASTER_GRIND', shortLabel: 'LOOP BREAKER', subtitle: 'SECTION 3 - 4 UNIQUE TRICKS SHATTER 11:59', drained: false },
+      { id: '4-4', name: '4-4 BOSS: CAPTAIN GLITCH', mode: 'MODE_BOSS_ARENA', shortLabel: 'GLITCH BOSS', subtitle: 'SECTION 4 - CLOCKTOWER STADIUM 12:00', drained: true },
+    ],
   },
 ];
 
@@ -75,4 +80,5 @@ export const ROSTER = [
   { id: 'alien', name: 'CHIPEE', role: 'DEFAULT - FAST SPLAT + FLOATY AIR', portraitIdx: 0, accent: '#5cff3b' },
   { id: 'dead_shift', name: 'DEAD SHIFT', role: 'FAST SKATE - HIGH OLLIE', portraitIdx: 1, accent: '#ff2bd6' },
   { id: 'squatch', name: 'SQUATCH', role: 'BALANCED ALL-ROUNDER', portraitIdx: 2, accent: '#ff7a18' },
+  { id: 'stardust', name: 'STARDUST', role: 'COSMIC REBEL - NEBULA GLIDE + STAR SPLAT', portraitIdx: 4, accent: '#00f5ff', unlockable: true },
 ];

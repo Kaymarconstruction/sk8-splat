@@ -123,6 +123,13 @@ const sfxBank = {
   brick() { noise({ dur: 0.11, vol: 0.38, hp: 400, lp: 2800 }); tone({ type: 'sawtooth', f0: 140, f1: 55, dur: 0.11, vol: 0.35 }); },
   checkpoint() { [587, 784, 988, 1175].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.11, vol: 0.38, delay: i * 0.065 })); },
   boost() { tone({ type: 'sawtooth', f0: 240, f1: 880, dur: 0.18, vol: 0.38 }); noise({ dur: 0.15, vol: 0.28, hp: 1400 }); },
+  // Level 4: Deep Cosmic Orbit & Captain Glitch SFX
+  glitchReset() { noise({ dur: 0.16, vol: 0.36, hp: 900, lp: 4200 }); [520, 310, 180, 95].forEach((f, i) => tone({ type: 'sawtooth', f0: f, f1: f * 0.65, dur: 0.06, vol: 0.34, delay: i * 0.04 })); },
+  crtBuzz() { tone({ type: 'sawtooth', f0: 118, f1: 112, dur: 0.24, vol: 0.3 }); noise({ dur: 0.18, vol: 0.2, hp: 1600, lp: 4800 }); },
+  undoRewind() { [220, 330, 495, 740].forEach((f, i) => tone({ type: 'square', f0: f, f1: f * 1.25, dur: 0.055, vol: 0.3, delay: i * 0.038 })); },
+  starZip() { [587, 784, 988, 1175, 1568].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.08, vol: 0.34, delay: i * 0.04 })); },
+  clockDing() { tone({ type: 'sine', f0: 880, f1: 876, dur: 0.55, vol: 0.45 }); tone({ type: 'triangle', f0: 1320, dur: 0.38, vol: 0.25, delay: 0.02 }); },
+  orbitRestoreChime() { [523, 659, 784, 988, 1046, 1318, 1568].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.36, delay: i * 0.07 })); },
   grindStart,
   grindStop,
 };

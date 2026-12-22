@@ -86,7 +86,11 @@ export function createBossArena(charId, onClear, onLoseLife) {
     sfx.railShatter();
     burst(a.x, FLOOR_Y - 6, PAL.orange, 20);
     burst(a.x, FLOOR_Y - 12, PAL.yellow, 12);
-    popup(a.x, FLOOR_Y - 32, 'THOOOM! RAIL BROKEN!', PAL.yellow);
+    for (let i = popups.length - 1; i >= 0; i--) {
+      if (popups[i].text.includes('RAIL BROKEN')) popups.splice(i, 1);
+    }
+    const labelX = Math.max(96, Math.min(W - 96, a.x));
+    popup(labelX, FLOOR_Y - 64, 'THOOOM! RAIL BROKEN!', PAL.yellow);
     addScore(500 * combo);
 
     const remaining = anchors.filter((an) => an.intact).length;

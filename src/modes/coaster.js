@@ -13,6 +13,11 @@ const TIERS = [118, 178, 232]; // Upper, Mid, Lower magenta rail heights
 export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
   const isSewer = opts.theme === 'sewer_chase';
   const isCamp = opts.theme === 'camp_coaster';
+  const isOrbit = opts.theme === 'orbit_coaster' || opts.theme === 'starlight_breaker';
+  const isVariety = opts.theme === 'starlight_breaker';
+  const varietySet = new Set();
+  let lastVarietyTrick = null;
+  let staticFlashT = 0;
   const goalLabel = opts.goalLabel || 'OVERLOOK';
   const clearBanner = opts.clearBanner || 'CHIPEE OVERLOOK REACHED!';
   let chasmWarned = false;
@@ -72,12 +77,36 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     popups.push({ x, y, text, color, life: 42 });
   }
 
+  function recordVarietyTrick(trickName, addScore) {
+    if (!isVariety) return;
+    if (lastVarietyTrick === trickName && varietySet.size < 4) {
+      staticFlashT = 18;
+      sfx.glitchReset();
+      popup(110, py - 42, 'LOOP STATIC! NEW TRICK!', PAL.lime);
+      return;
+    }
+    lastVarietyTrick = trickName;
+    if (!varietySet.has(trickName)) {
+      varietySet.add(trickName);
+      sfx.starZip();
+      addScore(400);
+      burst(110, py - 18, PAL.cyan, 12);
+      popup(110, py - 42, trickName + '! (' + varietySet.size + '/4)', PAL.yellow);
+      if (varietySet.size === 4) {
+        popup(W / 2, 92, '4/4 VARIETY! 11:59 BARRIER SHATTERED!', PAL.lime);
+        addScore(1200);
+        shakeT = 10;
+      }
+    }
+  }
+
   function update(inp, addScore, addToken) {
     tick++;
     if (shakeT > 0) shakeT--;
     if (invuln > 0) invuln--;
     if (boostT > 0) boostT--;
     if (boostCd > 0) boostCd--;
+    if (staticFlashT > 0) staticFlashT--;
 
     if (clearT > 0) {
       clearT++;
@@ -93,6 +122,7 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
       shakeT = 5;
       burst(110, py - 14, PAL.magenta, 12);
       popup(110, py - 34, 'SPLAT BOOST!', PAL.magenta);
+      recordVarietyTrick('SPLAT-SPIN', addScore);
     }
 
     const curSpeed = boostT > 0 ? 6.2 : (inp.held('right') ? 4.3 : inp.held('left') ? 2.9 : speed);
@@ -106,11 +136,13 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
       sfx.grindStop();
       sfx.ollie();
       burst(110, py, PAL.cyan, 6);
+      recordVarietyTrick('OLLIE', addScore);
     } else if (inp.hit('down') && onRail && py < TIERS[2]) {
       py += 10;
       vy = 2.0;
       onRail = false;
       sfx.grindStop();
+      recordVarietyTrick('DROP-SLAM', addScore);
     }
 
     // Gravity & rail snapping
@@ -131,8 +163,10 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     if (!onRail && vy >= 0) {
       for (const r of rails) {
         if (playerWorldX >= r.x0 - 6 && playerWorldX <= r.x1 + 6 && prevY <= r.y + 6 && py >= r.y) {
+          const changedLane = Math.abs(prevY - r.y) > 20;
           py = r.y; vy = 0; onRail = true;
           sfx.grindStart();
+          if (changedLane) recordVarietyTrick('RAIL-SWAP', addScore);
           break;
         }
       }
@@ -213,12 +247,19 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     }
   }
 
-  function draw(ctx, art, i1, i2, i3) {
+  function draw(ctx, art, i1, i2, i3, i4) {
     ctx.save();
     if (shakeT > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
 
     // 1. Background (Storm-Drain Sewer Tunnel for 2-3 OR Void-Drained Parallax for 1-4)
-    if (isCamp && i3) {
+    if (isOrbit && i4) {
+      for (const l of i4.orbitBg) {
+        if (!l || !l.img) continue;
+        const ox = -((dist * l.factor) % W + W) % W;
+        ctx.drawImage(l.img, Math.round(ox), 0);
+        ctx.drawImage(l.img, Math.round(ox + W), 0);
+      }
+    } else if (isCamp && i3) {
       for (const l of i3.campBg) {
         if (!l || !l.img) continue;
         const ox = -((dist * l.factor) % W + W) % W;
@@ -276,6 +317,14 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
           const col = rx === r.x0 ? 8 : (rx + TS >= r.x1 ? 10 : 9);
           i3.drawCampTile(ctx, col, 1, tx, r.y - 4);
         }
+        continue;
+      }
+      if (isOrbit) {
+        const railCol = r.y === TIERS[0] ? PAL.cyan : (r.y === TIERS[1] ? PAL.orange : PAL.magenta);
+        ctx.fillStyle = railCol;
+        ctx.fillRect(Math.max(0, sx0), r.y - 2, Math.min(W, sx1) - Math.max(0, sx0), 4);
+        ctx.fillStyle = PAL.white;
+        ctx.fillRect(Math.max(0, sx0), r.y - 2, Math.min(W, sx1) - Math.max(0, sx0), 1);
         continue;
       }
       // Glowing magenta neon rail line + tileset_void_drained magenta rail tiles
@@ -344,6 +393,24 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     }
     for (const { pop: pop, y: py_ } of layoutPopups(popups.map((q) => ({ ...q, x: q.x })))) {
       drawTextShadow(ctx, pop.text, Math.round(pop.x - pop.text.length * 3), Math.round(py_), pop.color, 1);
+    }
+
+    if (isOrbit) {
+      const round = !!globalThis.__SK8_ROUND;
+      const my = round ? 82 : 34;
+      const mx = round ? 136 : 120, mw = round ? 208 : 240;
+      ctx.fillStyle = 'rgba(7,6,13,0.86)';
+      ctx.fillRect(mx, my, mw, 16);
+      ctx.strokeStyle = isVariety ? PAL.cyan : PAL.lime; ctx.lineWidth = 1;
+      ctx.strokeRect(mx, my, mw, 16);
+      const txt = isVariety
+        ? ('TRICK VARIETY: ' + varietySet.size + '/4 UNIQUE')
+        : 'ORBIT LOOP 11:59 - SHRED TO GATE!';
+      drawTextShadow(ctx, txt, W / 2, my + 4, isVariety ? PAL.yellow : PAL.lime, '#07060d', 1, 'center');
+      if (staticFlashT > 0) {
+        ctx.fillStyle = 'rgba(92,255,59,0.22)';
+        for (let gy = 0; gy < H; gy += 6) ctx.fillRect(0, gy, W, 2);
+      }
     }
 
     // 9. Progress Bar
