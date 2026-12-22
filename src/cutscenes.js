@@ -69,7 +69,7 @@ const BEATS = {
   ],
   i2_boss_intro: [
     {
-      speakerIdx: 3, speaker: 'THE GRIND REAPER', accent: PAL.magenta, sfxOnEnter: 'reaperRoar', hasBakedBox: true,
+      speakerIdx: 3, speaker: 'THE GRIND REAPER', accent: PAL.magenta, sfxOnEnter: 'reaperRoar', hasBakedBox: true, hasTopBanner: true,
       line1: '"NO... COLOUR... IN... MY... PARK..."',
       line2: 'GROUND-SLAM THE 3 CRACKED RAILS!',
       visual: 'scene_l2_02',
@@ -77,13 +77,13 @@ const BEATS = {
   ],
   i2_restored: [
     {
-      speakerIdx: 1, speaker: 'DEAD SHIFT - FRAGMENTS 1 / 8', accent: PAL.magenta, sfxOnEnter: 'worldRestoreChime', hasBakedBox: true,
+      speakerIdx: 1, speaker: 'DEAD SHIFT - FRAGMENTS 1 / 8', accent: PAL.magenta, sfxOnEnter: 'worldRestoreChime', hasBakedBox: true, hasTopBanner: true,
       line1: 'MIDNIGHT CITY NEON RESTORED!',
       line2: 'DR. VOID: "ONE DOWN. HOW ADORABLE."',
       visual: 'scene_l2_03',
     },
     {
-      speakerIdx: 2, speaker: 'SQUATCH - CAMP WEIRD PORTAL', accent: PAL.orange, sfxOnEnter: 'spotlight', hasBakedBox: true,
+      speakerIdx: 2, speaker: 'SQUATCH - CAMP WEIRD PORTAL', accent: PAL.orange, sfxOnEnter: 'spotlight', hasBakedBox: true, hasTopBanner: true,
       line1: '"HOME SWEET HOME! SEVEN TO GO."',
       line2: 'NEXT LEVEL: CAMP WEIRD - TIMBER TERROR',
       visual: 'scene_l2_03',
@@ -235,7 +235,7 @@ export function createCutscene(kind, onDone) {
     let clickedAdvance = false;
     for (const c of clicks) {
       const round = !!globalThis.__SK8_ROUND;
-      if (round && c.y <= 52 && c.x >= 186 && c.x <= 294) {
+      if (round && c.y >= 44 && c.y <= 76 && c.x >= 186 && c.x <= 294) {
         skipAll();
         return;
       }
@@ -252,42 +252,89 @@ export function createCutscene(kind, onDone) {
     }
   }
 
+  // Greedy word-wrap that remembers each character's index in the source line, so the
+  // typewriter reveal can be applied per wrapped row without reflowing as it types.
+  function wrapIndexed(str, maxChars) {
+    str = str || '';
+    const rows = [];
+    let row = [];
+    let i = 0;
+    while (i < str.length) {
+      let j = i;
+      while (j < str.length && str[j] !== ' ') j++;
+      const word = [];
+      for (let k = i; k < j; k++) word.push({ ch: str[k], idx: k });
+      if (row.length === 0) row = word;
+      else if (row.length + 1 + word.length <= maxChars) { row.push({ ch: ' ', idx: i - 1 }); row = row.concat(word); }
+      else { rows.push(row); row = word; }
+      // very long single word: hard split
+      while (row.length > maxChars) { rows.push(row.slice(0, maxChars)); row = row.slice(maxChars); }
+      i = j + 1;
+    }
+    if (row.length) rows.push(row);
+    return rows;
+  }
+  function revealRows(rows, shownUpTo) {
+    return rows.map((r) => r.filter((c) => c.idx < shownUpTo).map((c) => c.ch).join(''));
+  }
+
   function drawCaption(ctx, i1, b) {
     const tot1 = b.line1 ? b.line1.length : 0;
     const shown = Math.floor(charProgress);
-    const rev1 = (b.line1 || '').slice(0, Math.min(tot1, shown));
-    const rev2 = shown > tot1 ? (b.line2 || '').slice(0, shown - tot1) : '';
     const complete = isTypingComplete();
     const pulseOn = Math.floor(t / 22) % 2 === 0;
     const accent = b.accent || PAL.lime;
+    const cx = Math.round(W / 2);
 
     if (globalThis.__SK8_ROUND) {
-      // Cover any baked top/bottom boxes on story scenes
+      // Cover any baked bottom boxes on story scenes
       if (b.hasBakedBox) {
         ctx.fillStyle = '#07060d';
         ctx.fillRect(52, 244, 376, 76);
       }
+      // Baked top artwork banners are clipped by the circular top arc: mask the whole top band.
       if (b.hasTopBanner) {
         ctx.fillStyle = '#07060d';
-        ctx.fillRect(52, 0, 376, 46);
+        ctx.fillRect(0, 0, W, 48);
       }
-      // Small SKIP pill at top safe zone
-      ctx.fillStyle = 'rgba(7,6,13,0.88)';
-      ctx.fillRect(194, 32, 92, 16);
+      // SKIP pill below the masked banner band, inside the circular safe zone
+      ctx.fillStyle = 'rgba(7,6,13,0.9)';
+      ctx.fillRect(194, 52, 92, 16);
       ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 1;
-      ctx.strokeRect(194, 32, 92, 16);
-      drawTextShadow(ctx, 'ESC: SKIP', Math.round(W / 2), 36, '#b8a8f0', '#07060d', 1, 'center');
+      ctx.strokeRect(194, 52, 92, 16);
+      drawTextShadow(ctx, 'ESC: SKIP', cx, 56, '#b8a8f0', '#07060d', 1, 'center');
 
-      // Opaque caption box inside circular safe zone
+      // Wrap text to the round dialogue box inner width (box 100..380 => ~264px usable = 44 chars)
+      // Box 124..356: side borders stay inside the circular mask even at the bottom edge (y=270)
+      const bx = 124, bw = 232, maxChars = 36;
+      const rows1 = wrapIndexed(b.line1, maxChars);
+      const rows2 = wrapIndexed(b.line2, maxChars);
+      const speakerRows = wrapIndexed(b.speaker, maxChars);
+      const bodyRows = rows1.length + rows2.length;
+      const lh = 12;
+      const bottom = 270;
+      const bh = 8 + speakerRows.length * 11 + 3 + bodyRows * lh + 13;
+      const by = bottom - bh;
       ctx.fillStyle = '#0a0816';
-      ctx.fillRect(112, 204, 256, 62);
+      ctx.fillRect(bx, by, bw, bh);
       ctx.strokeStyle = accent; ctx.lineWidth = 2;
-      ctx.strokeRect(112, 204, 256, 62);
-      drawTextShadow(ctx, b.speaker, Math.round(W / 2), 210, accent, '#07060d', 1, 'center');
-      drawTextShadow(ctx, rev1, Math.round(W / 2), 224, PAL.white, '#07060d', 1, 'center');
-      if (rev2) drawTextShadow(ctx, rev2, Math.round(W / 2), 237, PAL.cyan, '#07060d', 1, 'center');
+      ctx.strokeRect(bx, by, bw, bh);
+      let y = by + 6;
+      for (const r of speakerRows) {
+        drawTextShadow(ctx, r.map((c) => c.ch).join(''), cx, y, accent, '#07060d', 1, 'center');
+        y += 11;
+      }
+      y += 3;
+      for (const txt of revealRows(rows1, shown)) {
+        if (txt) drawTextShadow(ctx, txt, cx, y, PAL.white, '#07060d', 1, 'center');
+        y += lh;
+      }
+      for (const txt of revealRows(rows2, shown - tot1)) {
+        if (txt) drawTextShadow(ctx, txt, cx, y, PAL.cyan, '#07060d', 1, 'center');
+        y += lh;
+      }
       if (complete && pulseOn) {
-        drawTextShadow(ctx, 'TAP >>', Math.round(W / 2), 252, PAL.yellow, '#07060d', 1, 'center');
+        drawTextShadow(ctx, 'TAP >>', cx, bottom - 11, PAL.yellow, '#07060d', 1, 'center');
       }
       return;
     }
@@ -314,8 +361,15 @@ export function createCutscene(kind, onDone) {
     ctx.fillRect(10, 8, 72, 16);
     drawTextShadow(ctx, 'PANEL ' + (beatIdx + 1) + '/' + beats.length, 16, 12, '#8f7fd0', 1);
 
-    // Opaque RPG-style dialogue panel
-    const bx = 14, by = H - 72, bw = W - 28, bh = 62;
+    // Opaque RPG-style dialogue panel (grows upward if a line needs wrapping)
+    const bx = 14, bw = W - 28;
+    const tx = b.speakerIdx != null ? bx + 54 : bx + 12;
+    const maxChars = Math.floor((bx + bw - 10 - tx + 1) / 6);
+    const rows1 = wrapIndexed(b.line1, maxChars);
+    const rows2 = wrapIndexed(b.line2, maxChars);
+    const extra = Math.max(0, rows1.length + rows2.length - 2);
+    const bh = 62 + extra * 12;
+    const by = H - 10 - bh;
     ctx.fillStyle = '#0a0816';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = accent; ctx.lineWidth = 2;
@@ -329,15 +383,21 @@ export function createCutscene(kind, onDone) {
       i1.drawPortrait(ctx, b.speakerIdx, bx + 14, by + 18, 1);
     }
 
-    const tx = b.speakerIdx != null ? bx + 54 : bx + 12;
     drawTextShadow(ctx, b.speaker, tx, by + 8, accent, 1);
-    drawTextShadow(ctx, rev1, tx, by + 23, PAL.white, 1);
-    if (rev2) drawTextShadow(ctx, rev2, tx, by + 36, PAL.cyan, 1);
+    let y = by + 23;
+    for (const txt of revealRows(rows1, shown)) {
+      if (txt) drawTextShadow(ctx, txt, tx, y, PAL.white, 1);
+      y += 13;
+    }
+    for (const txt of revealRows(rows2, shown - tot1)) {
+      if (txt) drawTextShadow(ctx, txt, tx, y, PAL.cyan, 1);
+      y += 13;
+    }
 
     if (complete && pulseOn) {
-      drawTextShadow(ctx, 'CLICK / TAP TO CONTINUE >>', bx + bw - 10, by + 50, PAL.yellow, '#07060d', 1, 'right');
+      drawTextShadow(ctx, 'CLICK / TAP TO CONTINUE >>', bx + bw - 10, by + bh - 12, PAL.yellow, '#07060d', 1, 'right');
     } else if (!complete) {
-      drawTextShadow(ctx, '...', bx + bw - 10, by + 50, '#7a6aa0', '#07060d', 1, 'right');
+      drawTextShadow(ctx, '...', bx + bw - 10, by + bh - 12, '#7a6aa0', '#07060d', 1, 'right');
     }
   }
 

@@ -3,6 +3,9 @@ import { PAL } from './sprites.js';
 import { drawTextShadow, textWidth } from './font.js';
 import { sfx } from './audio.js';
 
+// Round leaderboard tabs: 5 tabs kept inside the circular safe zone
+const RT_X0 = 132, RT_STEP = 44, RT_W = 40;
+
 const STORAGE_KEY = 'sk8_splat_leaderboards_v1';
 const INITIALS_KEY = 'sk8_splat_last_initials_v1';
 const W = 480, H = 320;
@@ -263,10 +266,10 @@ export function createInitialsEntry(levelIdx, score, skater, onSubmit, onCancel)
     ctx.fillStyle = 'rgba(7,6,13,0.84)';
     ctx.fillRect(0, 0, W, H);
 
-    const bx = round ? 112 : 96;
-    const by = round ? 58 : 54;
-    const bw = round ? 256 : 288;
-    const bh = round ? 196 : 206;
+    const bx = round ? 126 : 96;
+    const by = round ? 66 : 54;
+    const bw = round ? 228 : 288;
+    const bh = round ? 182 : 206;
     ctx.fillStyle = '#120b26';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = PAL.yellow; ctx.lineWidth = 2;
@@ -329,8 +332,8 @@ export function updateLeaderboardScreen(lbState, inp, clicks, onBack) {
   const round = !!globalThis.__SK8_ROUND;
   for (const c of clicks) {
     if (round) {
-      if (c.y >= 54 && c.y <= 74) {
-        const idx = Math.floor((c.x - 110) / 52);
+      if (c.y >= 58 && c.y <= 80) {
+        const idx = Math.floor((c.x - RT_X0) / RT_STEP);
         if (idx >= 0 && idx < LB_TABS.length) { lbState.tabIdx = idx; sfx.ui(); }
       } else if (c.y >= 244 && c.y <= 274 && c.x >= 165 && c.x <= 315) {
         sfx.ui(); onBack(); return;
@@ -360,37 +363,43 @@ export function drawLeaderboardScreen(ctx, lbState, tick) {
     drawTextShadow(ctx, 'HIGH SCORES', cx, 34, PAL.yellow, '#07060d', 1, 'center');
 
     LB_TABS.forEach((t, i) => {
-      const tx = 110 + i * 52;
+      const tx = RT_X0 + i * RT_STEP;
       const sel = i === lbState.tabIdx;
       ctx.fillStyle = sel ? '#2a1a4e' : '#0e0a1a';
-      ctx.fillRect(tx, 54, 48, 18);
+      ctx.fillRect(tx, 60, RT_W, 18);
       ctx.strokeStyle = sel ? t.color : '#3a2a66';
       ctx.lineWidth = sel ? 2 : 1;
-      ctx.strokeRect(tx, 54, 48, 18);
-      drawTextShadow(ctx, t.short, tx + 24, 59, sel ? t.color : '#8f7fd0', '#07060d', 1, 'center');
+      ctx.strokeRect(tx, 60, RT_W, 18);
+      drawTextShadow(ctx, t.short, tx + RT_W / 2, 65, sel ? t.color : '#8f7fd0', '#07060d', 1, 'center');
     });
 
     ctx.fillStyle = '#120b24';
-    ctx.fillRect(110, 78, 260, 160);
+    ctx.fillRect(108, 84, 264, 158);
     ctx.strokeStyle = tab.color; ctx.lineWidth = 2;
-    ctx.strokeRect(110, 78, 260, 160);
+    ctx.strokeRect(108, 84, 264, 158);
 
-    drawTextShadow(ctx, 'RK  TAG  SKATER      SCORE', 120, 86, PAL.cyan, 1);
+    // Columns sized so the full skater name (e.g. DEAD SHIFT, 10 chars) always fits
+    drawTextShadow(ctx, 'RK', 116, 90, PAL.cyan, 1);
+    drawTextShadow(ctx, 'TAG', 136, 90, PAL.cyan, 1);
+    drawTextShadow(ctx, 'SKATER', 166, 90, PAL.cyan, 1);
+    drawTextShadow(ctx, 'LV', 236, 90, PAL.cyan, 1);
+    const hdrScore = 'SCORE';
+    drawTextShadow(ctx, hdrScore, 364 - textWidth(hdrScore), 90, PAL.cyan, 1);
     const maxShow = Math.min(7, rows.length);
     for (let i = 0; i < maxShow; i++) {
       const r = rows[i];
-      const ry = 102 + i * 19;
+      const ry = 106 + i * 19;
       if (r.isPlayer) {
         ctx.fillStyle = 'rgba(92,255,59,0.16)';
-        ctx.fillRect(114, ry - 3, 252, 16);
+        ctx.fillRect(112, ry - 3, 256, 16);
       }
       const col = r.isPlayer ? PAL.lime : (i === 0 ? PAL.yellow : PAL.white);
-      const skShort = r.skater.slice(0, 7).padEnd(7, ' ');
-      drawTextShadow(ctx, (i + 1) + '.', 120, ry, i === 0 ? PAL.yellow : '#9e8fd8', 1);
-      drawTextShadow(ctx, r.initials, 144, ry, col, 1);
-      drawTextShadow(ctx, skShort, 178, ry, r.isPlayer ? PAL.yellow : '#c5b8f0', 1);
+      drawTextShadow(ctx, (i + 1) + '.', 116, ry, i === 0 ? PAL.yellow : '#9e8fd8', 1);
+      drawTextShadow(ctx, r.initials, 136, ry, col, 1);
+      drawTextShadow(ctx, String(r.skater || ''), 166, ry, r.isPlayer ? PAL.yellow : '#c5b8f0', 1);
+      drawTextShadow(ctx, 'L' + (r.level || 1), 236, ry, PAL.orange, 1);
       const scStr = String(r.score).padStart(6, '0');
-      drawTextShadow(ctx, scStr, 360 - textWidth(scStr), ry, col, 1);
+      drawTextShadow(ctx, scStr, 364 - textWidth(scStr), ry, col, 1);
     }
 
     ctx.fillStyle = '#18102e';

@@ -3,6 +3,7 @@
 import { drawFrame, PAL } from '../sprites.js';
 import { drawTextShadow, textWidth } from '../font.js';
 import { sfx } from '../audio.js';
+import { layoutPopups } from '../popups.js';
 
 const W = 480, H = 320;
 const BOWL_L = 56, BOWL_R = 424, COPING_Y = 166, FLOOR_Y = 266;
@@ -265,8 +266,8 @@ export function createHalfpipe(charId, onClear) {
       ctx.fillStyle = p.c;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
     }
-    for (const pop of popups) {
-      drawTextShadow(ctx, pop.text, Math.round(pop.x - pop.text.length * 3), Math.round(pop.y), pop.color, 1);
+    for (const { pop: pop, y: py_ } of layoutPopups(popups.map((q) => ({ ...q, x: q.x })))) {
+      drawTextShadow(ctx, pop.text, Math.round(pop.x - pop.text.length * 3), Math.round(py_), pop.color, 1);
     }
 
     // 6. Halfpipe Jam Progress Bar

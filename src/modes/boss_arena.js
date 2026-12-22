@@ -5,6 +5,7 @@
 import { drawFrame, PAL } from '../sprites.js';
 import { drawTextShadow } from '../font.js';
 import { sfx } from '../audio.js';
+import { layoutPopups } from '../popups.js';
 
 const W = 480, H = 320;
 const FLOOR_Y = 232;
@@ -519,8 +520,8 @@ export function createBossArena(charId, onClear, onLoseLife) {
       ctx.fillStyle = pt.c;
       ctx.fillRect(Math.round(pt.x), Math.round(pt.y), 3, 3);
     }
-    for (const pop of popups) {
-      drawTextShadow(ctx, pop.text, Math.round(pop.x), Math.round(pop.y), pop.color, '#07060d', 1, 'center');
+    for (const { pop: pop, y: py_ } of layoutPopups(popups)) {
+      drawTextShadow(ctx, pop.text, Math.round(pop.x), Math.round(py_), pop.color, '#07060d', 1, 'center');
     }
 
     // 11. Boss HP Bar & Phase Objective Banner (Round 466x466 + Landscape safe!)

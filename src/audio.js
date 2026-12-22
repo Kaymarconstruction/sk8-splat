@@ -77,7 +77,7 @@ export function grindStop() {
 
 let lastBlipAt = 0;
 
-export const sfx = {
+const sfxBank = {
   ollie() { tone({ type: 'square', f0: 190, f1: 520, dur: 0.13, vol: 0.35 }); },
   land() { noise({ dur: 0.06, vol: 0.28, hp: 80, lp: 900 }); },
   token() { tone({ type: 'triangle', f0: 880, f1: 1320, dur: 0.07, vol: 0.35 }); tone({ type: 'triangle', f0: 1320, dur: 0.09, vol: 0.3, delay: 0.05 }); },
@@ -116,6 +116,27 @@ export const sfx = {
   threeKnocks() { tone({ type: 'triangle', f0: 280, f1: 140, dur: 0.09, vol: 0.48 }); noise({ dur: 0.05, vol: 0.32, hp: 250, lp: 1600 }); },
   mushroomBoing() { tone({ type: 'triangle', f0: 180, f1: 640, dur: 0.18, vol: 0.42 }); tone({ type: 'square', f0: 320, f1: 720, dur: 0.12, vol: 0.2, delay: 0.04 }); },
   forestRestoreChime() { [440, 554, 659, 880, 1109, 1318].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.24, vol: 0.35, delay: i * 0.08 })); },
+  // Restored gameplay SFX (dropped in the Level 3 audio rewrite; splatThrow crash = QA B-1)
+  splatThrow() { tone({ type: 'triangle', f0: 660, f1: 240, dur: 0.09, vol: 0.38 }); noise({ dur: 0.05, vol: 0.18, hp: 1200 }); },
+  splatHit() { tone({ type: 'sawtooth', f0: 320, f1: 90, dur: 0.13, vol: 0.4 }); noise({ dur: 0.09, vol: 0.32, hp: 600, lp: 3500 }); },
+  mega() { [523, 659, 784, 1046].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.09, vol: 0.32, delay: i * 0.055 })); },
+  brick() { noise({ dur: 0.11, vol: 0.38, hp: 400, lp: 2800 }); tone({ type: 'sawtooth', f0: 140, f1: 55, dur: 0.11, vol: 0.35 }); },
+  checkpoint() { [587, 784, 988, 1175].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.11, vol: 0.38, delay: i * 0.065 })); },
+  boost() { tone({ type: 'sawtooth', f0: 240, f1: 880, dur: 0.18, vol: 0.38 }); noise({ dur: 0.15, vol: 0.28, hp: 1400 }); },
   grindStart,
   grindStop,
 };
+
+// Safety guard: a missing/unknown sound must never throw (an exception inside the
+// requestAnimationFrame loop freezes the canvas). Unknown names become silent no-ops.
+const noopSfx = () => {};
+const warnedSfx = new Set();
+const guardedSfx = new Proxy(sfxBank, {
+  get(target, prop, recv) {
+    const v = Reflect.get(target, prop, recv);
+    if (v !== undefined || typeof prop !== 'string') return v;
+    if (!warnedSfx.has(prop)) { warnedSfx.add(prop); try { console.debug('SK8 SPL@ missing sfx:', prop); } catch {} }
+    return noopSfx;
+  },
+});
+export const sfx = guardedSfx;

@@ -2,6 +2,7 @@
 import { drawFrame, PAL } from '../sprites.js';
 import { drawTextShadow } from '../font.js';
 import { sfx } from '../audio.js';
+import { layoutPopups } from '../popups.js';
 
 const W = 480, H = 320;
 const COURSE_LEN = 2600;
@@ -299,8 +300,8 @@ export function createDownhill(charId, onClear, onLoseLife) {
       ctx.fillStyle = pt.c;
       ctx.fillRect(Math.round(pt.x), Math.round(pt.y), 3, 3);
     }
-    for (const p of popups) {
-      drawTextShadow(ctx, p.text, Math.round(p.x), Math.round(p.y), p.color, '#07060d', 1, 'center');
+    for (const { pop: p, y: py_ } of layoutPopups(popups)) {
+      drawTextShadow(ctx, p.text, Math.round(p.x), Math.round(py_), p.color, '#07060d', 1, 'center');
     }
 
     const pct = Math.max(0, Math.min(1, dist / COURSE_LEN));

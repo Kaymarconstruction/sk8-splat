@@ -3,6 +3,7 @@
 import { drawFrame, PAL } from '../sprites.js';
 import { drawTextShadow } from '../font.js';
 import { sfx } from '../audio.js';
+import { layoutPopups } from '../popups.js';
 import { VOID_EXT_TILES } from '../issues/issue1_assets.js';
 
 const W = 480, H = 320, TS = 16;
@@ -341,8 +342,8 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
       ctx.fillStyle = p.c;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
     }
-    for (const pop of popups) {
-      drawTextShadow(ctx, pop.text, Math.round(pop.x - pop.text.length * 3), Math.round(pop.y), pop.color, 1);
+    for (const { pop: pop, y: py_ } of layoutPopups(popups.map((q) => ({ ...q, x: q.x })))) {
+      drawTextShadow(ctx, pop.text, Math.round(pop.x - pop.text.length * 3), Math.round(py_), pop.color, 1);
     }
 
     // 9. Progress Bar

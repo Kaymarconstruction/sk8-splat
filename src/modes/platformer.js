@@ -2,6 +2,7 @@
 import { drawFrame, PAL } from '../sprites.js';
 import { drawTextShadow } from '../font.js';
 import { sfx } from '../audio.js';
+import { layoutPopups } from '../popups.js';
 import { VOID_EXT_TILES } from '../issues/issue1_assets.js';
 
 const W = 480, H = 320, TS = 16;
@@ -679,8 +680,8 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
       ctx.fillStyle = pt.c;
       ctx.fillRect(Math.round(pt.x - cx), Math.round(pt.y), 3, 3);
     }
-    for (const pop of popups) {
-      drawTextShadow(ctx, pop.text, Math.round(pop.x - cx - pop.text.length * 3), Math.round(pop.y), pop.color, 1);
+    for (const { pop: pop, y: py_ } of layoutPopups(popups.map((q) => ({ ...q, x: q.x - cx })))) {
+      drawTextShadow(ctx, pop.text, Math.round(pop.x - cx - pop.text.length * 3), Math.round(py_), pop.color, 1);
     }
 
     // 10. Context tip banner
