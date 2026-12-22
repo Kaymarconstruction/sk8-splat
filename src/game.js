@@ -931,9 +931,16 @@ function render() {
       ctx.fillRect(0, 232, W, 88);
     };
     if (state.issueIdx === 3) {
-      const sc = I4 && I4.images['scene_l4_03_captain_glitch_1200.png'];
-      if (sc) ctx.drawImage(sc, 0, 0);
-      maskRoundClearBanners();
+      // Landscape LEVEL 4 CLEAR must not show the post-clear cutscene or its baked
+      // dialogue box (that art still says ISSUE). Round already masks those banners.
+      if (roundMode) {
+        const sc = I4 && I4.images['scene_l4_03_captain_glitch_1200.png'];
+        if (sc) ctx.drawImage(sc, 0, 0);
+        maskRoundClearBanners();
+      } else {
+        ctx.fillStyle = '#07060d';
+        ctx.fillRect(0, 0, W, H);
+      }
       drawOverlay('LEVEL 4 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'STARDUST UNLOCKED! NEXT: LEVEL 5 SOON', PAL.cyan, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
     } else if (state.issueIdx === 2) {
       const sc = I3 && I3.images['scene_l3_03_camp_restored.png'];
