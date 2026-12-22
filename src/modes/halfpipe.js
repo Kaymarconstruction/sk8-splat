@@ -1,7 +1,7 @@
 // MODE_HALFPIPE — Stage 1-2 Main Halfpipe Bowl ("SPLAAAT!" Trick Jam)
 // Atari / retro Olympic vert trick score jam: hit 1,500 PTS or 3 CLEAN TRICKS!
 import { drawFrame, PAL } from '../sprites.js';
-import { drawTextShadow } from '../font.js';
+import { drawTextShadow, textWidth } from '../font.js';
 import { sfx } from '../audio.js';
 
 const W = 480, H = 320;
@@ -270,6 +270,17 @@ export function createHalfpipe(charId, onClear) {
     }
 
     // 6. Halfpipe Jam Progress Bar
+    if (globalThis.__SK8_ROUND) {
+      // Compact two-line panel raised into the circular safe zone
+      ctx.fillStyle = 'rgba(7,6,13,0.85)';
+      ctx.fillRect(124, 234, 232, 28);
+      ctx.strokeStyle = PAL.lime; ctx.lineWidth = 1;
+      ctx.strokeRect(124, 234, 232, 28);
+      drawTextShadow(ctx, `JAM: ${jamScore}/${TARGET_SCORE}  TRICKS: ${cleanTricks}/${TARGET_TRICKS}  x${combo}`, W / 2, 238, PAL.yellow, '#07060d', 1, 'center');
+      drawTextShadow(ctx, 'WALLS: LAUNCH - AIR: A/B/DOWN', W / 2, 250, PAL.cyan, '#07060d', 1, 'center');
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = 'rgba(7,6,13,0.85)';
     ctx.fillRect(10, H - 30, W - 20, 22);
     ctx.strokeStyle = PAL.lime; ctx.lineWidth = 1;

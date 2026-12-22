@@ -416,7 +416,13 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
     }
 
     // Camera
-    const targetCam = Math.max(0, Math.min(L.w * TS - W, P.x - 165));
+    let targetCam = Math.max(0, Math.min(L.w * TS - W, P.x - 165));
+    if (globalThis.__SK8_ROUND) {
+      // Round screen crops ~80px off each side: start the camera left of the level so the
+      // spawning skater sits inside the circle; ease the offset out as the camera scrolls.
+      const lead = Math.max(0, P.x - 165);
+      targetCam -= Math.round(84 * Math.max(0, 1 - lead / 220));
+    }
     camX += (targetCam - camX) * 0.14;
   }
 
@@ -585,8 +591,15 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
     for (const tip of L.tips || []) {
       if (Math.abs(P.x - tip.x) < 150 && tick < 900) {
         ctx.fillStyle = 'rgba(7,6,13,0.78)';
-        ctx.fillRect(10, H - 24, W - 20, 16);
-        drawTextShadow(ctx, tip.text, 18, H - 20, PAL.cyan, 1);
+        if (globalThis.__SK8_ROUND) {
+          // Raised + narrowed into the circular safe zone
+          const tw = tip.text.length * 6 - 1;
+          ctx.fillRect(Math.round((W - tw) / 2) - 8, 240, tw + 16, 16);
+          drawTextShadow(ctx, tip.text, Math.round((W - tw) / 2), 245, PAL.cyan, 1);
+        } else {
+          ctx.fillRect(10, H - 24, W - 20, 16);
+          drawTextShadow(ctx, tip.text, 18, H - 20, PAL.cyan, 1);
+        }
         break;
       }
     }

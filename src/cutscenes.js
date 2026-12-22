@@ -45,18 +45,25 @@ export function createCutscene(kind, onDone) {
   }
 
   function drawCaption(ctx, i1, speakerIdx, speakerName, line1, line2, accent = PAL.lime) {
-    ctx.fillStyle = 'rgba(7,6,13,0.92)';
-    ctx.fillRect(14, H - 64, W - 28, 52);
+    // Cutscene 3 (vow) sits over the baked-in dialogue box on scene_04_rooftop_vow.png
+    // (baked box spans x 77..402, y 249..296): cover it fully with an opaque panel.
+    const bx = kind === 'vow' ? 72 : 14;
+    const by = kind === 'vow' ? 245 : H - 64;
+    const bw = kind === 'vow' ? 336 : W - 28;
+    const bh = kind === 'vow' ? 56 : 52;
+    ctx.fillStyle = '#0a0816';
+    ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = accent; ctx.lineWidth = 2;
-    ctx.strokeRect(14, H - 64, W - 28, 52);
+    ctx.strokeRect(bx, by, bw, bh);
+    const px0 = kind === 'vow' ? 80 : 22;
     if (speakerIdx != null) {
       ctx.fillStyle = '#18102c';
-      ctx.fillRect(22, H - 56, 36, 36);
+      ctx.fillRect(px0, H - 56, 36, 36);
       ctx.strokeStyle = accent; ctx.lineWidth = 1;
-      ctx.strokeRect(22, H - 56, 36, 36);
-      i1.drawPortrait(ctx, speakerIdx, 28, H - 50, 1);
+      ctx.strokeRect(px0, H - 56, 36, 36);
+      i1.drawPortrait(ctx, speakerIdx, px0 + 6, H - 50, 1);
     }
-    const tx = speakerIdx != null ? 68 : 24;
+    const tx = speakerIdx != null ? px0 + 46 : 24;
     drawTextShadow(ctx, speakerName, tx, H - 56, accent, 1);
     drawTextShadow(ctx, line1, tx, H - 42, PAL.white, 1);
     if (line2) drawTextShadow(ctx, line2, tx, H - 30, PAL.cyan, 1);

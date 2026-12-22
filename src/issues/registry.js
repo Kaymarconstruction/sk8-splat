@@ -14,7 +14,7 @@ export const CAMPAIGN_ISSUES = [
     accent: '#5cff3b',
     stages: [
       { id: '1-1', name: '1-1 FESTIVAL WARM-UP + RAIL JAM', mode: 'MODE_PLATFORMER', subtitle: 'SECTIONS 1-3 - MUSH SNACKS + RAILS', drained: false },
-      { id: '1-2', name: '1-2 MAIN HALFPIPE TRICK JAM', mode: 'MODE_HALFPIPE', subtitle: 'SECTION 4 - HIT 1500 PTS OR 3 TRICKS', drained: false },
+      { id: '1-2', name: '1-2 MAIN HALFPIPE TRICK JAM', mode: 'MODE_HALFPIPE BOWL', subtitle: 'SECTION 4 - HIT 1500 PTS OR 3 TRICKS', drained: false },
       { id: '1-3', name: '1-3 VOID-DRAINED FESTIVAL PLAZA', mode: 'MODE_PLATFORMER', subtitle: 'SECTION 5 - VOID SKATERS + SLUDGE', drained: true },
       { id: '1-4', name: '1-4 ELEVATED MAGENTA RAIL ESCAPE', mode: 'MODE_COASTER_GRIND', subtitle: 'SECTION 6 - SPRINT TO CHIPEE OVERLOOK', drained: true },
     ],

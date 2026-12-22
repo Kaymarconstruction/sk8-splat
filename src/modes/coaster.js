@@ -292,6 +292,21 @@ export function createCoaster(charId, onClear, onLoseLife) {
 
     // 9. Progress Bar
     const pct = Math.min(1, dist / GOAL_DIST);
+    if (globalThis.__SK8_ROUND) {
+      // Compact panel raised into the circular safe zone
+      ctx.fillStyle = 'rgba(7,6,13,0.86)';
+      ctx.fillRect(124, 232, 232, 28);
+      ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
+      ctx.strokeRect(124, 232, 232, 28);
+      drawTextShadow(ctx, `OVERLOOK ${Math.round(pct * 1200)}M / 1200M`, 134, 236, PAL.magenta, 1);
+      ctx.fillStyle = '#241a3c';
+      ctx.fillRect(262, 238, 84, 5);
+      ctx.fillStyle = PAL.magenta;
+      ctx.fillRect(262, 238, Math.round(84 * pct), 5);
+      drawTextShadow(ctx, 'A:OLLIE / DOWN:DROP / B:BOOST', W / 2, 248, PAL.cyan, '#07060d', 1, 'center');
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = 'rgba(7,6,13,0.86)';
     ctx.fillRect(10, H - 28, W - 20, 20);
     ctx.fillStyle = '#241a3c';

@@ -80,3 +80,15 @@ body.round-mode.bezel-on #bezel {
 body.round-mode.bezel-on .bz-mid { justify-content: center; }
 body.round-mode.bezel-on .bz-left, body.round-mode.bezel-on .bz-right { width: 112px; }
 body.round-mode.bezel-on .bz-top { padding: 0 120px 4px; }
+
+/* Round bezel: the circular shell is narrow at the top, so drop the drip bar and
+   stack the brand + model centred in the gap above the round screen. */
+body.round-mode.bezel-on .bz-top {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+  width: 260px; height: auto; padding: 0; z-index: 2;
+  flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px;
+  pointer-events: none;
+}
+body.round-mode.bezel-on .bz-drips { display: none; }
+body.round-mode.bezel-on .bz-brand { font-size: 12px; line-height: 13px; }
+body.round-mode.bezel-on .bz-model { font-size: 8px; line-height: 10px; letter-spacing: 1px; white-space: nowrap; }
