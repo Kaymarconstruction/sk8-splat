@@ -1,0 +1,406 @@
+{
+  "game": "SK8 SPL@",
+  "issue": 1,
+  "level": 1,
+  "title": "The Shattering of the Prism Core",
+  "generated": "2026-12-22",
+  "paletteSource": "/workspace/sk8-splat/art/palette.json",
+  "paletteColors": 34,
+  "colorFormat": "RGB565-exact RGBA (alpha strictly 0 or 255)",
+  "nativeResolution": [
+    480,
+    320
+  ],
+  "roundSafeZone": [
+    466,
+    466
+  ],
+  "fragmentsRecoveredInLevel1": 0,
+  "totalFragments": 8,
+  "parallax": [
+    {
+      "file": "bg_void_layer0_sky.png",
+      "scrollFactor": 0.0,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    },
+    {
+      "file": "bg_void_layer1_skyline.png",
+      "scrollFactor": 0.25,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    },
+    {
+      "file": "bg_void_layer2_festival.png",
+      "scrollFactor": 0.5,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessH": true
+    }
+  ],
+  "assets": {
+    "dr_void.png": {
+      "type": "character_strip",
+      "dimensions": [
+        432,
+        64
+      ],
+      "frameWidth": 48,
+      "frameHeight": 64,
+      "frames": 9,
+      "anchor": {
+        "x": 24,
+        "y": 63
+      },
+      "animations": {
+        "hover_descend": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "cape_idle": {
+          "frames": [
+            2,
+            3
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "tendril_cast_shatter": {
+          "frames": [
+            4,
+            5,
+            6
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "vortex_retreat": {
+          "frames": [
+            7,
+            8
+          ],
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "enemy_void_skater.png": {
+      "type": "enemy_strip",
+      "dimensions": [
+        160,
+        32
+      ],
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 5,
+      "anchor": {
+        "x": 16,
+        "y": 31
+      },
+      "skateboardAnatomy": "2 trucks + 4 attached wheels",
+      "animations": {
+        "puddle_spawn": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "skate_charge": {
+          "frames": [
+            2,
+            3
+          ],
+          "fps": 10,
+          "loop": true
+        },
+        "splat_dissolve": {
+          "frames": [
+            4
+          ],
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "prism_core.png": {
+      "type": "prop_strip",
+      "dimensions": [
+        128,
+        48
+      ],
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "frames": 4,
+      "anchor": {
+        "x": 16,
+        "y": 47
+      },
+      "animations": {
+        "cycle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    "prism_fragments.png": {
+      "type": "item_strip",
+      "dimensions": [
+        64,
+        8
+      ],
+      "frameWidth": 8,
+      "frameHeight": 8,
+      "frames": 8,
+      "colors": [
+        "lime",
+        "cyan",
+        "magenta",
+        "purple",
+        "orange",
+        "pink",
+        "yellow",
+        "white"
+      ]
+    },
+    "festival_landmarks.png": {
+      "type": "packed_landmarks",
+      "dimensions": [
+        384,
+        128
+      ],
+      "rects": {
+        "archway": {
+          "x": 0,
+          "y": 0,
+          "w": 128,
+          "h": 96,
+          "anchor": {
+            "x": 64,
+            "y": 95
+          }
+        },
+        "mush_snacks": {
+          "x": 128,
+          "y": 0,
+          "w": 96,
+          "h": 64,
+          "anchor": {
+            "x": 48,
+            "y": 63
+          }
+        },
+        "crowd_0": {
+          "x": 128,
+          "y": 64,
+          "w": 64,
+          "h": 32,
+          "anchor": {
+            "x": 32,
+            "y": 31
+          }
+        },
+        "crowd_1": {
+          "x": 192,
+          "y": 64,
+          "w": 64,
+          "h": 32,
+          "anchor": {
+            "x": 32,
+            "y": 31
+          }
+        },
+        "chipee_ledge": {
+          "x": 224,
+          "y": 0,
+          "w": 96,
+          "h": 32,
+          "anchor": {
+            "x": 48,
+            "y": 0
+          }
+        }
+      }
+    },
+    "tileset_void_drained.png": {
+      "type": "tileset",
+      "dimensions": [
+        256,
+        128
+      ],
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "cols": 16,
+      "rows": 8,
+      "layoutNote": "Cols 0..7, Rows 0..5 mirror /workspace/sk8-splat/art/tileset_neon_concrete.png tile-for-tile in Void-Drained style.",
+      "extendedTiles": {
+        "void_sludge_surface": [
+          {
+            "col": 8,
+            "row": 0
+          },
+          {
+            "col": 9,
+            "row": 0
+          },
+          {
+            "col": 10,
+            "row": 0
+          },
+          {
+            "col": 11,
+            "row": 0
+          }
+        ],
+        "void_sludge_deep": [
+          {
+            "col": 12,
+            "row": 0
+          },
+          {
+            "col": 13,
+            "row": 0
+          }
+        ],
+        "elevated_magenta_rail_start": {
+          "col": 8,
+          "row": 1
+        },
+        "elevated_magenta_rail_mid": {
+          "col": 9,
+          "row": 1
+        },
+        "elevated_magenta_rail_end": {
+          "col": 10,
+          "row": 1
+        },
+        "elevated_magenta_rail_post": {
+          "col": 11,
+          "row": 1
+        },
+        "elevated_magenta_rail_strut": {
+          "col": 12,
+          "row": 1
+        },
+        "drained_ramp_gentle_l0": {
+          "col": 8,
+          "row": 2
+        },
+        "drained_ramp_gentle_l1": {
+          "col": 9,
+          "row": 2
+        },
+        "drained_ramp_gentle_r0": {
+          "col": 10,
+          "row": 2
+        },
+        "drained_ramp_gentle_r1": {
+          "col": 11,
+          "row": 2
+        },
+        "splat_restored_lime": {
+          "col": 8,
+          "row": 3
+        },
+        "splat_restored_cyan": {
+          "col": 9,
+          "row": 3
+        },
+        "splat_restored_magenta": {
+          "col": 10,
+          "row": 3
+        },
+        "splat_restored_orange": {
+          "col": 11,
+          "row": 3
+        }
+      }
+    },
+    "bg_void_layer0_sky.png": {
+      "type": "parallax",
+      "dimensions": [
+        480,
+        320
+      ],
+      "scrollFactor": 0.0
+    },
+    "bg_void_layer1_skyline.png": {
+      "type": "parallax",
+      "dimensions": [
+        480,
+        320
+      ],
+      "scrollFactor": 0.25
+    },
+    "bg_void_layer2_festival.png": {
+      "type": "parallax",
+      "dimensions": [
+        480,
+        320
+      ],
+      "scrollFactor": 0.5
+    },
+    "portraits_24x24.png": {
+      "type": "portraits",
+      "dimensions": [
+        96,
+        24
+      ],
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "portraits": [
+        "chipee",
+        "dead_shift",
+        "squatch",
+        "dr_void"
+      ]
+    },
+    "scene_01_prologue_festival.png": {
+      "type": "story_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_02_dr_void_shatter.png": {
+      "type": "story_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_03_aftermath_gameplay.png": {
+      "type": "story_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_04_rooftop_vow.png": {
+      "type": "story_scene",
+      "dimensions": [
+        480,
+        320
+      ]
+    }
+  }
+}

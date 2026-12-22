@@ -1,6 +1,4 @@
-// Sk8 Spl@ retro synth SFX — pure WebAudio, no audio files.
-// AudioContext is created/resumed on the first user gesture (browser autoplay policy).
-
+// Sk8 Spl@ retro synth SFX — pure WebAudio, zero external files.
 let ctx = null;
 let master = null;
 let muted = false;
@@ -24,7 +22,7 @@ export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 :
 export function isMuted() { return muted; }
 export function toggleMute() { setMuted(!muted); return muted; }
 
-function tone({ type = 'square', f0 = 440, f1 = null, dur = 0.1, vol = 0.5, delay = 0, attack = 0.005 }) {
+function tone({ type = 'square', f0 = 440, f1 = null, dur = 0.1, vol = 0.45, delay = 0, attack = 0.005 }) {
   if (!ensure() || muted) return;
   const t = ctx.currentTime + delay;
   const o = ctx.createOscillator();
@@ -40,7 +38,7 @@ function tone({ type = 'square', f0 = 440, f1 = null, dur = 0.1, vol = 0.5, dela
 }
 
 let noiseBuf = null;
-function noise({ dur = 0.1, vol = 0.4, delay = 0, hp = 800, lp = 8000, f1 = null }) {
+function noise({ dur = 0.1, vol = 0.35, delay = 0, hp = 800, lp = 8000, f1 = null }) {
   if (!ensure() || muted) return;
   if (!noiseBuf) {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
@@ -59,41 +57,50 @@ function noise({ dur = 0.1, vol = 0.4, delay = 0, hp = 800, lp = 8000, f1 = null
   s.start(t); s.stop(t + dur + 0.02);
 }
 
-const NOTE = { C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784, A5: 880, B5: 987.8, C6: 1046.5, E6: 1318.5, G6: 1568 };
-function seq(notes, step, type = 'square', vol = 0.4) {
-  notes.forEach((n, i) => { if (n) tone({ type, f0: NOTE[n] || n, dur: step * 0.9, vol, delay: i * step }); });
+export function grindStart() {
+  if (!ensure() || muted || grindNodes) return;
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 3.2;
+  const g = ctx.createGain(); g.gain.value = 0.16;
+  s.connect(bp); bp.connect(g); g.connect(master);
+  s.start();
+  grindNodes = { s, g };
 }
 
-let lastGrind = 0;
+export function grindStop() {
+  if (!grindNodes) return;
+  try { grindNodes.s.stop(); } catch {}
+  grindNodes = null;
+}
+
 export const sfx = {
-  ollie() { tone({ type: 'square', f0: 220, f1: 660, dur: 0.12, vol: 0.35 }); noise({ dur: 0.04, vol: 0.25, hp: 2000 }); },
-  land() { noise({ dur: 0.05, vol: 0.18, hp: 300, lp: 2000 }); },
-  throw() { tone({ type: 'triangle', f0: 700, f1: 180, dur: 0.14, vol: 0.5 }); noise({ dur: 0.06, vol: 0.15, hp: 1500 }); },
-  splat() { noise({ dur: 0.18, vol: 0.45, hp: 400, lp: 3500, f1: 120 }); tone({ type: 'square', f0: 300, f1: 60, dur: 0.16, vol: 0.3 }); },
-  bounce() { tone({ type: 'square', f0: 180, f1: 120, dur: 0.04, vol: 0.12 }); },
-  token() { tone({ type: 'square', f0: 988, dur: 0.06, vol: 0.3 }); tone({ type: 'square', f0: 1319, dur: 0.12, vol: 0.3, delay: 0.06 }); },
-  powerup() { seq(['C5', 'E5', 'G5', 'C6', 'E6', 'G6'], 0.07, 'square', 0.3); },
-  bump() { tone({ type: 'square', f0: 140, f1: 70, dur: 0.08, vol: 0.4 }); },
-  brk() { noise({ dur: 0.22, vol: 0.5, hp: 600, lp: 5000 }); tone({ type: 'square', f0: 200, f1: 50, dur: 0.15, vol: 0.25 }); },
-  checkpoint() { seq(['G4', 'C5', 'E5', 'G5'], 0.08, 'triangle', 0.5); },
-  hurt() { tone({ type: 'sawtooth', f0: 400, f1: 80, dur: 0.35, vol: 0.35 }); },
-  die() { seq(['E5', 'D5', 'C5', 'A4', 'F4', 'C4'], 0.1, 'square', 0.3); },
-  launch() { tone({ type: 'square', f0: 300, f1: 1200, dur: 0.25, vol: 0.3 }); },
-  skid() { noise({ dur: 0.12, vol: 0.15, hp: 2500 }); },
-  select() { tone({ type: 'square', f0: 660, dur: 0.05, vol: 0.25 }); },
-  start() { seq(['C5', 'G5', 'C6'], 0.07, 'square', 0.3); },
-  pause() { tone({ type: 'triangle', f0: 500, f1: 300, dur: 0.1, vol: 0.4 }); },
-  grindTick() {
-    const now = performance.now();
-    if (now - lastGrind < 70) return;
-    lastGrind = now;
-    noise({ dur: 0.05, vol: 0.12, hp: 3000 + Math.random() * 3000 });
-    tone({ type: 'sawtooth', f0: 1800 + Math.random() * 1200, f1: 900, dur: 0.04, vol: 0.06 });
-  },
-  win() {
-    seq(['C5', 'C5', 'C5', 'C5', 'G4', 'A4', 'C5', null, 'A4', 'C5'], 0.11, 'square', 0.3);
-    seq(['C4', null, 'C4', null, 'E4', null, 'E4', null, 'F4', 'E4'], 0.11, 'triangle', 0.5);
-  },
-  gameover() { seq(['C5', 'G4', 'E4', 'C4'], 0.18, 'triangle', 0.5); },
+  ollie() { tone({ type: 'square', f0: 210, f1: 580, dur: 0.11, vol: 0.35 }); noise({ dur: 0.04, vol: 0.18, hp: 1800 }); },
+  land() { noise({ dur: 0.045, vol: 0.16, hp: 200, lp: 1200 }); },
+  splatThrow() { tone({ type: 'triangle', f0: 660, f1: 240, dur: 0.09, vol: 0.38 }); noise({ dur: 0.05, vol: 0.18, hp: 1200 }); },
+  splatHit() { tone({ type: 'sawtooth', f0: 320, f1: 90, dur: 0.13, vol: 0.4 }); noise({ dur: 0.09, vol: 0.32, hp: 600, lp: 3500 }); },
+  stomp() { tone({ type: 'square', f0: 180, f1: 520, dur: 0.1, vol: 0.4 }); },
+  token() { tone({ type: 'square', f0: 988, dur: 0.05, vol: 0.28 }); tone({ type: 'square', f0: 1318, dur: 0.09, vol: 0.28, delay: 0.045 }); },
+  mega() { [523, 659, 784, 1046].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.09, vol: 0.32, delay: i * 0.055 })); },
+  brick() { noise({ dur: 0.11, vol: 0.38, hp: 400, lp: 2800 }); tone({ type: 'sawtooth', f0: 140, f1: 55, dur: 0.11, vol: 0.35 }); },
+  checkpoint() { [587, 784, 988, 1175].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.11, vol: 0.38, delay: i * 0.065 })); },
+  hurt() { tone({ type: 'sawtooth', f0: 260, f1: 75, dur: 0.24, vol: 0.45 }); noise({ dur: 0.18, vol: 0.3, hp: 300, lp: 2200 }); },
+  trick() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone({ type: 'square', f0: f, dur: 0.07, vol: 0.3, delay: i * 0.04 })); },
+  boost() { tone({ type: 'sawtooth', f0: 240, f1: 880, dur: 0.18, vol: 0.38 }); noise({ dur: 0.15, vol: 0.28, hp: 1400 }); },
+  ui() { tone({ type: 'square', f0: 660, f1: 880, dur: 0.05, vol: 0.22 }); },
+  win() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone({ type: 'square', f0: f, dur: i === 5 ? 0.28 : 0.09, vol: 0.34, delay: i * 0.09 })); },
+  over() { [392, 349, 311, 261].forEach((f, i) => tone({ type: 'sawtooth', f0: f, dur: 0.18, vol: 0.35, delay: i * 0.15 })); },
+  // Issue 1 Cutscene SFX
+  powerOut() { tone({ type: 'sawtooth', f0: 420, f1: 48, dur: 0.55, vol: 0.42 }); },
+  voidRift() { tone({ type: 'sawtooth', f0: 65, f1: 185, dur: 0.7, vol: 0.36 }); noise({ dur: 0.5, vol: 0.25, hp: 180, lp: 1400 }); },
+  prismShatter() { noise({ dur: 0.35, vol: 0.5, hp: 1200, lp: 9000 }); [1318, 988, 659, 330, 140].forEach((f, i) => tone({ type: 'square', f0: f, f1: f * 0.5, dur: 0.16, vol: 0.32, delay: i * 0.045 })); },
+  colourDrain() { tone({ type: 'triangle', f0: 540, f1: 68, dur: 0.85, vol: 0.38 }); },
+  sludgeSpawn() { tone({ type: 'sawtooth', f0: 95, f1: 220, dur: 0.18, vol: 0.3 }); noise({ dur: 0.12, vol: 0.22, hp: 300, lp: 1500 }); },
+  spotlight() { tone({ type: 'triangle', f0: 440, f1: 880, dur: 0.22, vol: 0.32 }); },
+  grindStart,
+  grindStop,
 };
-export function grindStop() { grindNodes = null; }
