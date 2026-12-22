@@ -17,7 +17,7 @@ export function createCutscene(kind, onDone) {
     vy: Math.sin((i / 8) * Math.PI * 2) * (2.2 + (i % 2) * 0.8) - 0.6,
   }));
 
-  const durations = { intro: 360, shatter: 480, vow: 420 };
+  const durations = { intro: 360, shatter: 480, vow: 420, i2_intro: 300, i2_boss_intro: 340, i2_restored: 440 };
   const maxT = durations[kind] || 360;
 
   function update(inp) {
@@ -35,6 +35,14 @@ export function createCutscene(kind, onDone) {
       sfx.spotlight();
     } else if (kind === 'vow' && t === 10) {
       sfx.win();
+    } else if (kind === 'i2_intro' && t === 10) {
+      sfx.spotlight();
+    } else if (kind === 'i2_boss_intro') {
+      if (t === 15) sfx.metalScrape();
+      if (t === 75) sfx.reaperRoar();
+    } else if (kind === 'i2_restored') {
+      if (t === 15) sfx.worldRestoreChime();
+      if (t === 220) sfx.spotlight();
     }
 
     if (t > 24 && (inp.hit('start') || inp.hit('ollie') || inp.hit('splat'))) {
@@ -45,17 +53,31 @@ export function createCutscene(kind, onDone) {
   }
 
   function drawCaption(ctx, i1, speakerIdx, speakerName, line1, line2, accent = PAL.lime) {
-    // Cutscene 3 (vow) sits over the baked-in dialogue box on scene_04_rooftop_vow.png
-    // (baked box spans x 77..402, y 249..296): cover it fully with an opaque panel.
-    const bx = kind === 'vow' ? 72 : 14;
-    const by = kind === 'vow' ? 245 : H - 64;
-    const bw = kind === 'vow' ? 336 : W - 28;
-    const bh = kind === 'vow' ? 56 : 52;
+    const hasBakedBox = kind === 'vow' || kind === 'i2_boss_intro' || kind === 'i2_restored';
+    if (globalThis.__SK8_ROUND) {
+      if (hasBakedBox) {
+        ctx.fillStyle = '#07060d';
+        ctx.fillRect(68, 244, 344, 76);
+      }
+      ctx.fillStyle = '#0a0816';
+      ctx.fillRect(118, 212, 244, 48);
+      ctx.strokeStyle = accent; ctx.lineWidth = 2;
+      ctx.strokeRect(118, 212, 244, 48);
+      drawTextShadow(ctx, speakerName, Math.round(W / 2), 217, accent, '#07060d', 1, 'center');
+      drawTextShadow(ctx, line1, Math.round(W / 2), 231, PAL.white, '#07060d', 1, 'center');
+      if (line2) drawTextShadow(ctx, line2, Math.round(W / 2), 244, PAL.cyan, '#07060d', 1, 'center');
+      drawTextShadow(ctx, 'ENTER: SKIP >>', Math.round(W / 2), 38, PAL.yellow, '#07060d', 1, 'center');
+      return;
+    }
+    const bx = hasBakedBox ? 70 : 14;
+    const by = hasBakedBox ? 245 : H - 64;
+    const bw = hasBakedBox ? 340 : W - 28;
+    const bh = hasBakedBox ? 64 : 52;
     ctx.fillStyle = '#0a0816';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = accent; ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
-    const px0 = kind === 'vow' ? 80 : 22;
+    const px0 = hasBakedBox ? 80 : 22;
     if (speakerIdx != null) {
       ctx.fillStyle = '#18102c';
       ctx.fillRect(px0, H - 56, 36, 36);
@@ -67,10 +89,10 @@ export function createCutscene(kind, onDone) {
     drawTextShadow(ctx, speakerName, tx, H - 56, accent, 1);
     drawTextShadow(ctx, line1, tx, H - 42, PAL.white, 1);
     if (line2) drawTextShadow(ctx, line2, tx, H - 30, PAL.cyan, 1);
-    drawTextShadow(ctx, 'ENTER / SPACE: SKIP >>', W - 156, 10, PAL.yellow, 1);
+    drawTextShadow(ctx, hasBakedBox ? 'SKIP >>' : 'ENTER / SPACE: SKIP >>', hasBakedBox ? bx + bw - 50 : W - 156, hasBakedBox ? by + 8 : 10, PAL.yellow, 1);
   }
 
-  function draw(ctx, i1) {
+  function draw(ctx, i1, i2) {
     ctx.fillStyle = PAL.void;
     ctx.fillRect(0, 0, W, H);
 
@@ -142,6 +164,43 @@ export function createCutscene(kind, onDone) {
         drawCaption(ctx, i1, 0, 'CHIPEE - CHIPEE OVERLOOK', '"LET\'S BRING THE COLOUR BACK."', 'A MAGENTA FRAGMENT GLOWS IN MIDNIGHT CITY!', PAL.lime);
       } else {
         drawCaption(ctx, i1, 1, 'ISSUE 001 COMPLETE! - 0 / 8 FRAGMENTS', 'NEXT ISSUE: MIDNIGHT CITY - THE GRIND REAPER', 'PRESS START / ENTER FOR ISSUE SELECT', PAL.magenta);
+      }
+    } else if (kind === 'i2_intro') {
+      if (i2) {
+        for (const l of i2.cityBg) {
+          if (!l || !l.img) continue;
+          const ox = -((t * 0.45 * l.factor) % W + W) % W;
+          ctx.drawImage(l.img, Math.round(ox), 0);
+          ctx.drawImage(l.img, Math.round(ox + W), 0);
+        }
+      }
+      ctx.fillStyle = 'rgba(8,6,18,0.52)';
+      ctx.fillRect(0, 0, W, H);
+      // Pulsing Magenta Beacon over Midnight City
+      const pulse = 1 + Math.sin(t * 0.16) * 0.35;
+      ctx.fillStyle = 'rgba(255,43,214,0.34)';
+      ctx.beginPath(); ctx.arc(W / 2, 118, 16 * pulse, 0, Math.PI * 2); ctx.fill();
+      i1.drawFragment(ctx, 2, W / 2, 118, 2);
+      drawCaption(ctx, i1, 1, 'DEAD SHIFT - MIDNIGHT CITY', '"THE COLOUR IS FADING. NOT EVERYWHERE."', 'FOLLOW THE MAGENTA BEACON!', PAL.magenta);
+    } else if (kind === 'i2_boss_intro') {
+      const sc = i2 && i2.images['scene_l2_02_reaper_boss.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      if (t < 60 && i2) {
+        const dropY = Math.min(220, 60 + t * 2.8);
+        i2.drawReaper(ctx, 'scythe_sweep', t * 0.2, W / 2, dropY, false, 1);
+      }
+      drawCaption(ctx, i1, 3, 'THE GRIND REAPER', '"NO... COLOUR... IN... MY... PARK..."', 'GROUND-SLAM THE 3 CRACKED RAILS!', PAL.magenta);
+    } else if (kind === 'i2_restored') {
+      const sc = i2 && i2.images['scene_l2_03_midnight_restored.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      if (t < 24) {
+        ctx.fillStyle = 'rgba(255,43,214,' + ((24 - t) / 24).toFixed(2) + ')';
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (t < 210) {
+        drawCaption(ctx, i1, 1, 'DEAD SHIFT - FRAGMENTS 1 / 8', 'MIDNIGHT CITY NEON RESTORED!', 'DR. VOID: "ONE DOWN. HOW ADORABLE."', PAL.magenta);
+      } else {
+        drawCaption(ctx, i1, 2, 'SQUATCH - CAMP WEIRD PORTAL', '"HOME SWEET HOME! SEVEN TO GO."', 'NEXT ISSUE: CAMP WEIRD - TIMBER TERROR', PAL.orange);
       }
     }
   }

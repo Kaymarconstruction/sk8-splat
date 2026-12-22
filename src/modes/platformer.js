@@ -435,12 +435,31 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
     }
   }
 
-  function draw(ctx, art, i1) {
+  function draw(ctx, art, i1, i2) {
     ctx.save();
     if (shakeT > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
 
-    // 1. Background parallax (Vibrant Festival vs Void-Drained)
-    if (L.drained) {
+    // 1. Background parallax (Vibrant Festival, Void-Drained, Midnight City, or Sewer Tunnel)
+    if (L.theme === 'sewer_tunnel') {
+      ctx.fillStyle = '#090612';
+      ctx.fillRect(0, 0, W, H);
+      const px = -((Math.round(camX * 0.35)) % 80 + 80) % 80;
+      for (let x = px - 80; x < W + 80; x += 80) {
+        ctx.fillStyle = '#161128';
+        ctx.fillRect(x, 24, 18, H - 24);
+        ctx.fillStyle = '#1f1838';
+        ctx.fillRect(x + 18, 28, 62, 16);
+      }
+    } else if (L.theme === 'midnight_city' && i2) {
+      drawParallax(ctx, i2.cityBg);
+      ctx.fillStyle = 'rgba(10,8,20,0.38)';
+      ctx.fillRect(0, 0, W, H);
+      // Distant Magenta Fragment beacon
+      const bx = W - 88, by = 92;
+      ctx.fillStyle = 'rgba(255,43,214,0.28)';
+      ctx.beginPath(); ctx.arc(bx, by, 12 + Math.sin(tick * 0.12) * 3, 0, Math.PI * 2); ctx.fill();
+      i1.drawFragment(ctx, 2, bx, by, 1);
+    } else if (L.drained) {
       drawParallax(ctx, i1.voidBg);
       // Looming Dr. Void in upper right background sky
       const dvX = W - 76 + Math.sin(tick * 0.03) * 14;
@@ -466,6 +485,16 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
       }
     }
 
+    // 2b. Issue 2 World Props (Storm-Drain Grate, Magenta Crown Graffiti)
+    if (L.props && i2) {
+      for (const pr of L.props) {
+        const sx = pr.x - cx;
+        if (sx < -48 || sx > W + 48) continue;
+        if (pr.kind === 'crown_tag') i2.drawCityProp(ctx, 4, 2, 2, 2, sx, pr.y, 1);
+        else if (pr.kind === 'storm_grate') i2.drawCityProp(ctx, 6, 1, 2, 2, sx, pr.y, 1);
+      }
+    }
+
     // 3. Tiles
     const x0 = Math.max(0, Math.floor(cx / TS) - 1);
     const x1 = Math.min(L.w - 1, Math.ceil((cx + W) / TS) + 1);
@@ -475,7 +504,16 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
         const t = L.grid[ty][tx];
         if (!t) continue;
         const sx = tx * TS - cx, sy = ty * TS;
-        if (L.drained) {
+        if ((L.theme === 'midnight_city' || L.theme === 'sewer_tunnel') && i2 && (t === 1 || t === 2 || t === 3 || t === 6 || t === 11 || t === 12 || t === 13 || t === 14)) {
+          if (t === 1) i2.drawCityTile(ctx, tx % 2, 0, sx, sy);
+          else if (t === 2) i2.drawCityTile(ctx, 4 + (tx % 2), 0, sx, sy);
+          else if (t === 3) i2.drawCityTile(ctx, 4 + (tx % 2), 1, sx, sy);
+          else if (t === 6) i2.drawCityTile(ctx, L.theme === 'sewer_tunnel' ? (tx % 3) : 0, 1, sx, sy);
+          else if (t === 11) i2.drawCityTile(ctx, 12, 0, sx, sy);
+          else if (t === 12) i2.drawCityTile(ctx, 13, 0, sx, sy);
+          else if (t === 13) i2.drawCityTile(ctx, 15, 0, sx, sy);
+          else if (t === 14) i2.drawCityTile(ctx, 13, 1, sx, sy);
+        } else if (L.drained) {
           if (t === 10) {
             const isTop = ty === 0 || L.grid[ty - 1][tx] !== 10;
             const pair = isTop
@@ -547,7 +585,13 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
     for (const e of L.enemies) {
       const sx = e.x - cx;
       if (sx < -40 || sx > W + 40) continue;
-      if (e.type === 'void_skater') {
+      if (e.type === 'void_sludge' && i2) {
+        if (!e.alive) {
+          if (e.splatT > 0) i2.drawSludgeMonster(ctx, 'splat_dissolve', 0, sx, e.y, e.vx < 0);
+        } else {
+          i2.drawSludgeMonster(ctx, 'patrol', tick * 0.14, sx, e.y, e.vx < 0);
+        }
+      } else if (e.type === 'void_skater') {
         if (!e.alive) {
           if (e.splatT > 0) i1.drawVoidSkater(ctx, 'splat_dissolve', 0, sx, e.y, e.vx < 0);
         } else if (e.spawnT > 0) {

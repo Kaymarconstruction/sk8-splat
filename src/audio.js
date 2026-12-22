@@ -101,6 +101,13 @@ export const sfx = {
   colourDrain() { tone({ type: 'triangle', f0: 540, f1: 68, dur: 0.85, vol: 0.38 }); },
   sludgeSpawn() { tone({ type: 'sawtooth', f0: 95, f1: 220, dur: 0.18, vol: 0.3 }); noise({ dur: 0.12, vol: 0.22, hp: 300, lp: 1500 }); },
   spotlight() { tone({ type: 'triangle', f0: 440, f1: 880, dur: 0.22, vol: 0.32 }); },
+  // Issue 2 SFX (Midnight City & The Grind Reaper)
+  metalScrape() { noise({ dur: 0.32, vol: 0.38, hp: 1600, lp: 6400 }); tone({ type: 'sawtooth', f0: 320, f1: 140, dur: 0.3, vol: 0.32 }); },
+  railShatter() { noise({ dur: 0.28, vol: 0.48, hp: 500, lp: 4200 }); [260, 190, 120, 75].forEach((f, i) => tone({ type: 'sawtooth', f0: f, f1: f * 0.6, dur: 0.14, vol: 0.38, delay: i * 0.04 })); },
+  chasmCrumble() { noise({ dur: 0.4, vol: 0.42, hp: 140, lp: 1200 }); tone({ type: 'sawtooth', f0: 110, f1: 42, dur: 0.38, vol: 0.36 }); },
+  worldRestoreChime() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.22, vol: 0.34, delay: i * 0.075 })); },
+  sludgeMelt() { tone({ type: 'sawtooth', f0: 280, f1: 55, dur: 0.45, vol: 0.34 }); noise({ dur: 0.35, vol: 0.24, hp: 300, lp: 1800 }); },
+  reaperRoar() { tone({ type: 'sawtooth', f0: 130, f1: 52, dur: 0.55, vol: 0.44 }); noise({ dur: 0.45, vol: 0.3, hp: 200, lp: 1500 }); },
   grindStart,
   grindStop,
 };

@@ -1,0 +1,115 @@
+{
+  "game": "SK8 SPL@",
+  "issue": 2,
+  "level": 2,
+  "world": "World 01: Midnight City - The Grind Reaper",
+  "palette": "/workspace/sk8-splat/art/palette.json",
+  "palette_colours": 34,
+  "fragment_ledger": {
+    "entering": "0/8",
+    "recovered_in_level": true,
+    "fragment_name": "Fragment #1 (Magenta)",
+    "exiting": "1/8",
+    "next_level": "Level 3: Camp Weird - Timber Terror"
+  },
+  "assets": {
+    "boss_grind_reaper.png": {
+      "dimensions": [
+        384,
+        256
+      ],
+      "grid": "6x4 of 64x64",
+      "rows": [
+        "Row 0: Idle on rusty skateboard (2 trucks + 4 wheels)",
+        "Row 1: Rail Dash",
+        "Row 2: Scythe Grind Sweep",
+        "Row 3: Sludge Surge (0-2) / Defeated Armour Collapse (3-5)"
+      ]
+    },
+    "enemy_void_sludge_monster.png": {
+      "dimensions": [
+        128,
+        32
+      ],
+      "grid": "4x1 of 32x32",
+      "frames": [
+        "Patrol A",
+        "Patrol B",
+        "Lunge",
+        "Splatted Dissolve"
+      ]
+    },
+    "tileset_world01_midnight_city.png": {
+      "dimensions": [
+        256,
+        128
+      ],
+      "grid": "16x8 of 16x16",
+      "contents": "Drained + restored neon concrete, storm-drain grate, brick sewer walls, breakable brick barricade, rusty grind rails, Deep End bowl coping & quarter-pipes, Magenta Crown graffiti tag, chained Magenta Prism Fragment prop"
+    },
+    "parallax_world01_sky.png": {
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamless_h": true,
+      "opaque": true
+    },
+    "parallax_world01_mid.png": {
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamless_h": true,
+      "opaque": false
+    },
+    "parallax_world01_near.png": {
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamless_h": true,
+      "opaque": false
+    },
+    "scene_l2_01_tunnel_chase.png": {
+      "dimensions": [
+        480,
+        320
+      ],
+      "mode": "MODE_COASTER_GRIND",
+      "opaque": true
+    },
+    "scene_l2_02_reaper_boss.png": {
+      "dimensions": [
+        480,
+        320
+      ],
+      "mode": "MODE_BOSS_ARENA",
+      "opaque": true
+    },
+    "scene_l2_03_midnight_restored.png": {
+      "dimensions": [
+        480,
+        320
+      ],
+      "mode": "CUTSCENE_ENDING",
+      "opaque": true
+    },
+    "issue2_level2_story_scenes_2x.png": {
+      "dimensions": [
+        1984,
+        1408
+      ],
+      "preview": true,
+      "opaque": true
+    },
+    "issue2_level2_sheets_2x.png": {
+      "dimensions": [
+        1560,
+        1140
+      ],
+      "preview": true,
+      "opaque": true
+    }
+  }
+}

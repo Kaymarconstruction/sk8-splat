@@ -9,7 +9,11 @@ const W = 480, H = 320, TS = 16;
 const GOAL_DIST = 5400; // ~26 seconds of tight arcade sprint
 const TIERS = [118, 178, 232]; // Upper, Mid, Lower magenta rail heights
 
-export function createCoaster(charId, onClear, onLoseLife) {
+export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
+  const isSewer = opts.theme === 'sewer_chase';
+  const goalLabel = opts.goalLabel || 'OVERLOOK';
+  const clearBanner = opts.clearBanner || 'CHIPEE OVERLOOK REACHED!';
+  let chasmWarned = false;
   let dist = 0, speed = 3.5;
   let py = TIERS[1], vy = 0, onRail = true;
   let boostT = 0, boostCd = 0, invuln = 0, combo = 1, tick = 0, clearT = 0, shakeT = 0;
@@ -177,13 +181,21 @@ export function createCoaster(charId, onClear, onLoseLife) {
       }
     }
 
-    // Reach CHIPEE Overlook Ledge!
+    // Sewer Chasm crumble beat (Stage 2-3)
+    if (isSewer && !chasmWarned && dist > 4300) {
+      chasmWarned = true;
+      shakeT = 14;
+      sfx.chasmCrumble();
+      popup(W / 2, 94, 'KRAAK! JUMP THE CHASM!', PAL.yellow);
+    }
+
+    // Reach Goal!
     if (dist >= GOAL_DIST) {
       clearT = 1;
       sfx.grindStop();
       sfx.win();
       addScore(1500);
-      popup(W / 2, 110, 'CHIPEE OVERLOOK REACHED!', PAL.lime);
+      popup(W / 2, 110, clearBanner, PAL.lime);
       burst(W / 2, 140, PAL.magenta, 24);
       burst(W / 2, 140, PAL.lime, 24);
     }
@@ -199,20 +211,35 @@ export function createCoaster(charId, onClear, onLoseLife) {
     }
   }
 
-  function draw(ctx, art, i1) {
+  function draw(ctx, art, i1, i2) {
     ctx.save();
     if (shakeT > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
 
-    // 1. Void-Drained 3-layer parallax scrolling fast
-    for (const l of i1.voidBg) {
-      if (!l || !l.img) continue;
-      const ox = -((dist * l.factor) % W + W) % W;
-      ctx.drawImage(l.img, Math.round(ox), 0);
-      ctx.drawImage(l.img, Math.round(ox + W), 0);
+    // 1. Background (Storm-Drain Sewer Tunnel for 2-3 OR Void-Drained Parallax for 1-4)
+    if (isSewer) {
+      ctx.fillStyle = '#090614';
+      ctx.fillRect(0, 0, W, H);
+      const px = -((Math.round(dist * 0.45)) % 96 + 96) % 96;
+      for (let x = px - 96; x < W + 96; x += 96) {
+        ctx.fillStyle = '#18122c';
+        ctx.fillRect(x, 0, 18, H);
+        if (i2) {
+          for (let bx = x; bx < x + 96; bx += 16) i2.drawCityTile(ctx, (bx >> 4) % 4, 1, bx, 28);
+          i2.drawCityProp(ctx, 4, 2, 2, 2, x + 36, 76, 1);
+        }
+      }
+      if (i2) {
+        i2.drawSludgeMonster(ctx, 'lunge', tick * 0.16, 52 + Math.sin(tick * 0.12) * 5, py + 2, false);
+      }
+    } else {
+      for (const l of i1.voidBg) {
+        if (!l || !l.img) continue;
+        const ox = -((dist * l.factor) % W + W) % W;
+        ctx.drawImage(l.img, Math.round(ox), 0);
+        ctx.drawImage(l.img, Math.round(ox + W), 0);
+      }
+      i1.drawDrVoid(ctx, 'hover_descend', tick * 0.12, 400 + Math.sin(tick * 0.05) * 14, 96 + Math.cos(tick * 0.06) * 8, true, 1);
     }
-
-    // Dr. Void chasing in background sky
-    i1.drawDrVoid(ctx, 'hover_descend', tick * 0.12, 400 + Math.sin(tick * 0.05) * 14, 96 + Math.cos(tick * 0.06) * 8, true, 1);
 
     // 2. Bubbling Void Sludge floor across bottom
     for (let sx = -(Math.floor(dist) % 16); sx < W + 16; sx += 16) {
@@ -260,7 +287,13 @@ export function createCoaster(charId, onClear, onLoseLife) {
       const sx = o.x - dist;
       if (sx < -32 || sx > W + 32) continue;
       if (o.kind === 'void_skater') {
-        i1.drawVoidSkater(ctx, 'skate_charge', tick * 0.2, sx, o.y, true);
+        if (isSewer && i2) i2.drawSludgeMonster(ctx, 'lunge', tick * 0.18, sx, o.y, true);
+        else i1.drawVoidSkater(ctx, 'skate_charge', tick * 0.2, sx, o.y, true);
+      } else if (isSewer && i2) {
+        i2.drawCityTile(ctx, 4, 1, Math.round(sx - 8), Math.round(o.y - 32));
+        i2.drawCityTile(ctx, 5, 1, Math.round(sx - 8), Math.round(o.y - 16));
+        ctx.strokeStyle = PAL.orange; ctx.lineWidth = 1;
+        ctx.strokeRect(Math.round(sx - 8), Math.round(o.y - 32), 16, 32);
       } else {
         // Void Barrier (breakable with B boost!)
         ctx.fillStyle = '#1b0926';
@@ -298,7 +331,7 @@ export function createCoaster(charId, onClear, onLoseLife) {
       ctx.fillRect(124, 232, 232, 28);
       ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
       ctx.strokeRect(124, 232, 232, 28);
-      drawTextShadow(ctx, `OVERLOOK ${Math.round(pct * 1200)}M / 1200M`, 134, 236, PAL.magenta, 1);
+      drawTextShadow(ctx, `${goalLabel} ${Math.round(pct * 1200)}M / 1200M`, 134, 236, PAL.magenta, 1);
       ctx.fillStyle = '#241a3c';
       ctx.fillRect(262, 238, 84, 5);
       ctx.fillStyle = PAL.magenta;
@@ -313,7 +346,7 @@ export function createCoaster(charId, onClear, onLoseLife) {
     ctx.fillRect(16, H - 15, 220, 5);
     ctx.fillStyle = PAL.magenta;
     ctx.fillRect(16, H - 15, Math.round(220 * pct), 5);
-    drawTextShadow(ctx, `OVERLOOK ${Math.round(pct * 1200)}M / 1200M`, 16, H - 25, PAL.magenta, 1);
+    drawTextShadow(ctx, `${goalLabel} ${Math.round(pct * 1200)}M / 1200M`, 16, H - 25, PAL.magenta, 1);
     drawTextShadow(ctx, 'A:OLLIE / DOWN:DROP / B:BOOST', 246, H - 21, PAL.cyan, 1);
 
     ctx.restore();

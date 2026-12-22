@@ -1,14 +1,17 @@
-// SK8 SPL@ - Issue 001 Campaign Engine (Modular for Issues 001–004)
+// SK8 SPL@ - Campaign Engine (Issues 001 & 002 Playable; Modular for Issues 001–004)
 // Fixed 60 Hz logic, 480x320 landscape + 466x466 round AMOLED safe-zone presentation.
 import { loadSprites, drawFrame, PAL } from './sprites.js';
 import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
-import { drawText, drawTextShadow, textWidth } from './font.js';
+import { drawTextShadow, textWidth } from './font.js';
 import { CAMPAIGN_ISSUES, ROSTER } from './issues/registry.js';
 import { loadIssue1Assets } from './issues/issue1_assets.js';
+import { loadIssue2Assets } from './issues/issue2_assets.js';
 import { buildStage1_1, buildStage1_3 } from './issues/issue1_data.js';
+import { buildStage2_1, buildStage2_2 } from './issues/issue2_data.js';
 import { createPlatformer } from './modes/platformer.js';
 import { createHalfpipe } from './modes/halfpipe.js';
 import { createCoaster } from './modes/coaster.js';
+import { createBossArena } from './modes/boss_arena.js';
 import { createCutscene } from './cutscenes.js';
 
 const W = 480, H = 320, ROUND = 466;
@@ -64,13 +67,11 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('pointerdown', unlockAudio);
 
-// Canvas click mapping into 480x320 coordinates
 screen.addEventListener('pointerdown', (e) => {
   const r = screen.getBoundingClientRect();
   const nx = (e.clientX - r.left) / r.width;
   const ny = (e.clientY - r.top) / r.height;
   if (roundMode) {
-    // Round present(): canvas is scaled by ROUND/H and centred (ox negative), so invert that.
     const sc = ROUND / H, dw = Math.round(W * sc), ox = Math.round((ROUND - dw) / 2);
     clickQueue.push({ x: (nx * ROUND - ox) / sc, y: (ny * ROUND) / sc });
   } else {
@@ -78,7 +79,6 @@ screen.addEventListener('pointerdown', (e) => {
   }
 });
 
-// Handheld bezel buttons
 for (const el of document.querySelectorAll('[data-btn]')) {
   const b = el.dataset.btn;
   const down = (e) => {
@@ -105,7 +105,6 @@ for (const el of document.querySelectorAll('[data-btn]')) {
 const bezelBtn = document.getElementById('bezelToggle');
 if (bezelBtn) bezelBtn.addEventListener('click', () => { bezelManual = true; document.body.classList.toggle('bezel-on'); fitViewport(); });
 
-// Gamepad polling
 const prevGp = {};
 function pollGamepad() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -115,6 +114,7 @@ function pollGamepad() {
     left: gp.axes[0] < -0.4 || gp.buttons[14]?.pressed,
     right: gp.axes[0] > 0.4 || gp.buttons[15]?.pressed,
     down: gp.axes[1] > 0.4 || gp.buttons[13]?.pressed,
+    up: gp.axes[1] < -0.4 || gp.buttons[12]?.pressed,
     ollie: gp.buttons[0]?.pressed || gp.buttons[12]?.pressed,
     splat: gp.buttons[1]?.pressed || gp.buttons[2]?.pressed,
     start: gp.buttons[9]?.pressed,
@@ -154,8 +154,6 @@ function toggleScreenMode() {
   fitViewport();
 }
 
-// Small handheld viewports (e.g. 480x320): start with the bezel OFF so the game renders near 1:1.
-// Once the player toggles the bezel manually, their choice is respected.
 let bezelManual = false;
 function autoBezelForViewport() {
   if (bezelManual) return;
@@ -176,17 +174,26 @@ function fitViewport() {
 window.addEventListener('resize', fitViewport);
 
 /* ------------------------------------------------------------ GAME STATE */
-let PHY, ART, I1;
+let PHY, ART, I1, I2;
+function loadSavedFragments() {
+  try { return Math.max(0, Math.min(8, Number(localStorage.getItem('sk8_splat_fragments')) || 0)); }
+  catch { return 0; }
+}
+function saveFragments(n) {
+  try { localStorage.setItem('sk8_splat_fragments', String(n)); } catch {}
+}
+
 const state = {
   scene: 'title', // title | issues | gallery | cutscene | play | pause | gameover | complete
   charIdx: 0,     // 0 = Chipee (default), 1 = Dead Shift, 2 = Squatch
-  stageIdx: 0,    // 0='1-1', 1='1-2', 2='1-3', 3='1-4'
+  issueIdx: 0,    // 0 = Issue 001, 1 = Issue 002
+  stageIdx: 0,    // 0..3 within active issue
   galleryIdx: 0,
-  galleryReturn: 'issues', // screen to return to when leaving the Art Pack Gallery
+  galleryReturn: 'issues',
   score: 0,
   tokens: 0,
   lives: 3,
-  fragments: 0,
+  fragments: loadSavedFragments(),
   tick: 0,
 };
 
@@ -194,6 +201,18 @@ let activeMode = null;
 let activeCutscene = null;
 
 function currentChar() { return ROSTER[state.charIdx] || ROSTER[0]; }
+function currentIssue() { return CAMPAIGN_ISSUES[state.issueIdx] || CAMPAIGN_ISSUES[0]; }
+function currentStageMeta() {
+  const iss = currentIssue();
+  return iss.stages[state.stageIdx] || iss.stages[0];
+}
+
+function awardFragments(minCount) {
+  if (state.fragments < minCount) {
+    state.fragments = minCount;
+    saveFragments(state.fragments);
+  }
+}
 
 function addScore(pts) { state.score += Math.round(pts); }
 function addToken() { state.tokens++; }
@@ -206,42 +225,90 @@ function loseLife() {
   }
 }
 
-function startStage(idx, withIntro = false) {
+function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
   sfx.grindStop();
-  state.stageIdx = idx;
+  state.issueIdx = Math.max(0, Math.min(1, issueIdx));
+  state.stageIdx = Math.max(0, Math.min(3, idx));
   if (state.lives <= 0) state.lives = 3;
 
-  if (withIntro && idx === 0) {
-    state.scene = 'cutscene';
-    activeCutscene = createCutscene('intro', () => startStage(0, false));
-    return;
-  }
-
   const chId = currentChar().id;
-  if (idx === 0) {
-    activeMode = createPlatformer(buildStage1_1(), chId, PHY, () => startStage(1), loseLife);
-  } else if (idx === 1) {
-    activeMode = createHalfpipe(chId, () => {
+
+  if (state.issueIdx === 0) {
+    if (withIntro && idx === 0) {
       state.scene = 'cutscene';
-      activeCutscene = createCutscene('shatter', () => startStage(2));
-    });
-  } else if (idx === 2) {
-    activeMode = createPlatformer(buildStage1_3(), chId, PHY, () => startStage(3), loseLife);
-  } else if (idx === 3) {
-    activeMode = createCoaster(chId, () => {
-      state.scene = 'cutscene';
-      activeCutscene = createCutscene('vow', () => {
-        state.scene = 'complete';
+      activeCutscene = createCutscene('intro', () => startStage(0, false, 0));
+      return;
+    }
+    if (idx === 0) {
+      activeMode = createPlatformer(buildStage1_1(), chId, PHY, () => startStage(1, false, 0), loseLife);
+    } else if (idx === 1) {
+      activeMode = createHalfpipe(chId, () => {
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('shatter', () => startStage(2, false, 0));
       });
-    }, loseLife);
+    } else if (idx === 2) {
+      activeMode = createPlatformer(buildStage1_3(), chId, PHY, () => startStage(3, false, 0), loseLife);
+    } else if (idx === 3) {
+      activeMode = createCoaster(chId, () => {
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('vow', () => {
+          state.scene = 'complete';
+        });
+      }, loseLife);
+    }
+  } else if (state.issueIdx === 1) {
+    if (withIntro && idx === 0) {
+      state.scene = 'cutscene';
+      activeCutscene = createCutscene('i2_intro', () => startStage(0, false, 1));
+      return;
+    }
+    if (idx === 0) {
+      activeMode = createPlatformer(buildStage2_1(), chId, PHY, () => startStage(1, false, 1), loseLife);
+    } else if (idx === 1) {
+      activeMode = createPlatformer(buildStage2_2(), chId, PHY, () => startStage(2, false, 1), loseLife);
+    } else if (idx === 2) {
+      activeMode = createCoaster(chId, () => {
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i2_boss_intro', () => startStage(3, false, 1));
+      }, loseLife, {
+        theme: 'sewer_chase',
+        goalLabel: 'DEEP END',
+        clearBanner: 'THE DEEP END REACHED!',
+      });
+    } else if (idx === 3) {
+      activeMode = createBossArena(chId, () => {
+        awardFragments(1);
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i2_restored', () => {
+          state.scene = 'complete';
+        });
+      }, loseLife);
+    }
   }
   state.scene = 'play';
 }
 
-function startCampaign() {
-  state.score = 0; state.tokens = 0; state.lives = 3; state.fragments = 0;
-  startStage(0, true);
+function startCampaign(issueIdx = state.issueIdx) {
+  state.score = 0; state.tokens = 0; state.lives = 3;
+  startStage(0, true, issueIdx);
 }
+
+const GALLERY_ITEMS = [
+  { pack: 1, file: 'scene_01_prologue_festival.png', label: 'ISSUE 1 - MIDNIGHT SPLAT FESTIVAL PROLOGUE' },
+  { pack: 1, file: 'scene_02_dr_void_shatter.png', label: 'ISSUE 1 - DR. VOID SHATTERS THE PRISM CORE' },
+  { pack: 1, file: 'scene_03_aftermath_gameplay.png', label: 'ISSUE 1 - VOID-DRAINED FESTIVAL AFTERMATH' },
+  { pack: 1, file: 'scene_04_rooftop_vow.png', label: 'ISSUE 1 - CHIPEE OVERLOOK ROOFTOP VOW' },
+  { pack: 1, file: 'issue1_level1_story_scenes_2x.png', label: 'ISSUE 1 - STORY SCENES SHEET (ALL 4 BEATS)' },
+  { pack: 1, file: 'issue1_level1_sheets_2x.png', label: 'ISSUE 1 - SPRITE + TILESET AUDIT SHEET (16/16)' },
+  { pack: 2, file: 'scene_l2_01_tunnel_chase.png', label: 'ISSUE 2 - STORM-DRAIN SEWER TUNNEL CHASE' },
+  { pack: 2, file: 'scene_l2_02_reaper_boss.png', label: 'ISSUE 2 - THE DEEP END VS. GRIND REAPER' },
+  { pack: 2, file: 'scene_l2_03_midnight_restored.png', label: 'ISSUE 2 - MIDNIGHT CITY NEON RESTORED (1/8)' },
+  { pack: 2, file: 'issue2_level2_story_scenes_2x.png', label: 'ISSUE 2 - STORY SCENES SHEET (MIDNIGHT CITY)' },
+  { pack: 2, file: 'issue2_level2_sheets_2x.png', label: 'ISSUE 2 - REAPER + TILESET AUDIT SHEET (11/11)' },
+];
+
+// Round AMOLED Issue Select: compact, centred layout inside the circular safe zone.
+const ROUND_ISSUE_CARDS = { x0: 112, w: 124, gap: 8, y0: 68, h: 48, rowGap: 4 };
 
 /* --------------------------------------------------------------- UPDATE */
 function update() {
@@ -255,21 +322,21 @@ function update() {
     if (inp.hit('right')) { state.charIdx = (state.charIdx + 1) % ROSTER.length; sfx.ui(); }
     if (inp.hit('issues')) { state.scene = 'issues'; sfx.ui(); }
     if (inp.hit('gallery')) { state.galleryReturn = 'title'; state.scene = 'gallery'; sfx.ui(); }
-    if (inp.hit('start') || inp.hit('ollie')) { sfx.ui(); startCampaign(); }
+    if (inp.hit('start') || inp.hit('ollie')) { sfx.ui(); startCampaign(state.issueIdx); }
     for (const c of clickQueue) {
-      if (c.y >= 170 && c.y <= 232) {
+      if (c.y >= 152 && c.y <= 226) {
         if (c.x < 185) state.charIdx = 0;
         else if (c.x < 295) state.charIdx = 1;
         else state.charIdx = 2;
         sfx.ui();
       } else if (roundMode) {
         if (c.x >= 150 && c.x <= 330) {
-          if (c.y >= 236 && c.y < 254) { sfx.ui(); startCampaign(); }
+          if (c.y >= 236 && c.y < 254) { sfx.ui(); startCampaign(state.issueIdx); }
           else if (c.y >= 254 && c.y < 272) { sfx.ui(); state.scene = 'issues'; }
           else if (c.y >= 272 && c.y <= 290) { sfx.ui(); state.galleryReturn = 'title'; state.scene = 'gallery'; }
         }
       } else if (c.y >= 246 && c.y <= 284) {
-        if (c.x < 210) { sfx.ui(); startCampaign(); }
+        if (c.x < 210) { sfx.ui(); startCampaign(state.issueIdx); }
         else if (c.x < 350) { sfx.ui(); state.scene = 'issues'; }
         else { sfx.ui(); state.galleryReturn = 'title'; state.scene = 'gallery'; }
       }
@@ -277,31 +344,45 @@ function update() {
   } else if (state.scene === 'issues') {
     if (inp.hit('pause') || inp.hit('select')) { state.scene = 'title'; sfx.ui(); }
     if (inp.hit('gallery')) { state.galleryReturn = 'issues'; state.scene = 'gallery'; sfx.ui(); }
+    if (inp.hit('up') || inp.hit('down')) { state.issueIdx = state.issueIdx === 0 ? 1 : 0; sfx.ui(); }
     if (inp.hit('left')) { state.stageIdx = (state.stageIdx + 3) % 4; sfx.ui(); }
     if (inp.hit('right')) { state.stageIdx = (state.stageIdx + 1) % 4; sfx.ui(); }
-    if (inp.hit('digit1')) { state.lives = 3; startStage(0, false); }
-    if (inp.hit('digit2')) { state.lives = 3; startStage(1, false); }
-    if (inp.hit('digit3')) { state.lives = 3; startStage(2, false); }
-    if (inp.hit('digit4')) { state.lives = 3; startStage(3, false); }
-    if (inp.hit('start') || inp.hit('ollie')) { state.lives = 3; startStage(state.stageIdx, false); }
+    if (inp.hit('digit1')) { state.lives = 3; startStage(0, false, state.issueIdx); }
+    if (inp.hit('digit2')) { state.lives = 3; startStage(1, false, state.issueIdx); }
+    if (inp.hit('digit3')) { state.lives = 3; startStage(2, false, state.issueIdx); }
+    if (inp.hit('digit4')) { state.lives = 3; startStage(3, false, state.issueIdx); }
+    if (inp.hit('start') || inp.hit('ollie')) { state.lives = 3; startStage(state.stageIdx, false, state.issueIdx); }
     for (const c of clickQueue) {
       if (roundMode) {
+        // Issue 001 / 002 toggle pills at y=46..63
+        if (c.y >= 44 && c.y <= 64) {
+          if (c.x >= 126 && c.x <= 238) { state.issueIdx = 0; sfx.ui(); }
+          else if (c.x >= 242 && c.x <= 354) { state.issueIdx = 1; sfx.ui(); }
+          continue;
+        }
         const G = ROUND_ISSUE_CARDS;
         for (let i = 0; i < 4; i++) {
           const sx = G.x0 + (i % 2) * (G.w + G.gap), sy = G.y0 + Math.floor(i / 2) * (G.h + G.rowGap);
-          if (c.x >= sx && c.x <= sx + G.w && c.y >= sy && c.y <= sy + G.h) { sfx.ui(); state.lives = 3; startStage(i, false); }
+          if (c.x >= sx && c.x <= sx + G.w && c.y >= sy && c.y <= sy + G.h) {
+            sfx.ui(); state.lives = 3; startStage(i, false, state.issueIdx);
+          }
         }
-      // Stage jump cards at y=74..132
-      } else if (c.y >= 72 && c.y <= 136) {
-        const idx = Math.floor((c.x - 16) / 112);
-        if (idx >= 0 && idx < 4) { sfx.ui(); state.lives = 3; startStage(idx, false); }
-      } else if (c.y >= 286) {
-        if (c.x < 240) { sfx.ui(); state.scene = 'title'; }
-        else { sfx.ui(); state.galleryReturn = 'issues'; state.scene = 'gallery'; }
+      } else {
+        // Landscape Issue 001 / 002 tabs at y=40..64
+        if (c.y >= 38 && c.y <= 65) {
+          if (c.x >= 14 && c.x <= 236) { state.issueIdx = 0; sfx.ui(); }
+          else if (c.x >= 244 && c.x <= 466) { state.issueIdx = 1; sfx.ui(); }
+        } else if (c.y >= 88 && c.y <= 162) {
+          const idx = Math.floor((c.x - 16) / 112);
+          if (idx >= 0 && idx < 4) { sfx.ui(); state.lives = 3; startStage(idx, false, state.issueIdx); }
+        } else if (c.y >= 286) {
+          if (c.x < 240) { sfx.ui(); state.scene = 'title'; }
+          else { sfx.ui(); state.galleryReturn = 'issues'; state.scene = 'gallery'; }
+        }
       }
     }
   } else if (state.scene === 'gallery') {
-    const count = 6;
+    const count = GALLERY_ITEMS.length;
     if (inp.hit('left')) { state.galleryIdx = (state.galleryIdx + count - 1) % count; sfx.ui(); }
     if (inp.hit('right') || inp.hit('ollie')) { state.galleryIdx = (state.galleryIdx + 1) % count; sfx.ui(); }
     if (inp.hit('pause') || inp.hit('select') || inp.hit('start')) { state.scene = state.galleryReturn === 'title' ? 'title' : 'issues'; sfx.ui(); }
@@ -311,24 +392,27 @@ function update() {
     if (clickQueue.length && activeCutscene) { pressed.start = true; activeCutscene.update(inp); }
   } else if (state.scene === 'play') {
     if (inp.hit('pause')) { sfx.grindStop(); state.scene = 'pause'; sfx.ui(); return; }
-    if (inp.hit('restart')) { startStage(state.stageIdx, false); return; }
+    if (inp.hit('restart')) { startStage(state.stageIdx, false, state.issueIdx); return; }
     if (inp.hit('issues')) { sfx.grindStop(); state.scene = 'issues'; sfx.ui(); return; }
     if (activeMode) activeMode.update(inp, addScore, addToken);
   } else if (state.scene === 'pause') {
     if (inp.hit('pause') || inp.hit('start') || inp.hit('ollie')) { state.scene = 'play'; sfx.ui(); }
-    if (inp.hit('restart')) { startStage(state.stageIdx, false); }
+    if (inp.hit('restart')) { startStage(state.stageIdx, false, state.issueIdx); }
     if (inp.hit('issues') || inp.hit('select')) { state.scene = 'issues'; sfx.ui(); }
   } else if (state.scene === 'gameover') {
-    if (inp.hit('start') || inp.hit('ollie')) { state.lives = 3; startStage(state.stageIdx, false); }
+    if (inp.hit('start') || inp.hit('ollie')) { state.lives = 3; startStage(state.stageIdx, false, state.issueIdx); }
     if (inp.hit('issues') || inp.hit('select')) { state.scene = 'issues'; sfx.ui(); }
   } else if (state.scene === 'complete') {
-    if (inp.hit('start') || inp.hit('ollie') || inp.hit('issues')) { state.scene = 'issues'; sfx.ui(); }
+    if (inp.hit('start') || inp.hit('ollie') || inp.hit('issues')) {
+      if (state.issueIdx === 0) state.issueIdx = 1;
+      state.scene = 'issues';
+      sfx.ui();
+    }
   }
 }
 
 /* --------------------------------------------------------------- RENDER */
 function drawTitle() {
-  // Animated Festival parallax background
   const bg = ART.bgSets.alien || [];
   for (const l of bg) {
     if (!l || !l.img) continue;
@@ -339,29 +423,26 @@ function drawTitle() {
   ctx.fillStyle = 'rgba(7,6,13,0.58)';
   ctx.fillRect(0, 0, W, H);
 
-  // Official SK8 SPL@ Logo
   if (ART.logo) {
     ctx.drawImage(ART.logo, Math.round((W - ART.logo.width) / 2), 14);
   } else {
     drawTextShadow(ctx, 'SK8 SPL@', 190, 26, PAL.lime, 2);
   }
 
-  // Issue 001 Subtitle + Fragment Ledger Pill
-  drawTextShadow(ctx, 'ISSUE 001 - THE SHATTERING OF THE PRISM CORE', roundMode ? Math.round(W / 2) : 78, 86, PAL.cyan, '#07060d', 1, roundMode ? 'center' : 'left');
+  const subTxt = roundMode ? 'ISSUES 001 + 002 PLAYABLE' : 'ISSUES 001 + 002 - PRISM CORE + GRIND REAPER';
+  drawTextShadow(ctx, subTxt, Math.round(W / 2), 86, PAL.cyan, '#07060d', 1, 'center');
   ctx.fillStyle = 'rgba(7,6,13,0.88)';
   ctx.fillRect(140, 102, 200, 18);
   ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
   ctx.strokeRect(140, 102, 200, 18);
-  drawTextShadow(ctx, 'PRISM FRAGMENT LEDGER: 0 / 8', 152, 107, PAL.yellow, 1);
+  drawTextShadow(ctx, `PRISM FRAGMENT LEDGER: ${state.fragments} / 8`, Math.round(W / 2), 107, PAL.yellow, '#07060d', 1, 'center');
 
-  // Prism Core + orbiting fragments
   I1.drawPrismCore(ctx, state.tick * 0.14, 52, 134, 1);
-  I1.drawDrVoid(ctx, 'cape_idle', state.tick * 0.1, W - 50, 140, true, 1);
+  if (I2) I2.drawReaper(ctx, 'idle', state.tick * 0.12, W - 50, 146, true, 1);
+  else I1.drawDrVoid(ctx, 'cape_idle', state.tick * 0.1, W - 50, 140, true, 1);
 
-  // Skater Roster Selector (Chipee default, Dead Shift, Squatch)
-  drawTextShadow(ctx, 'SELECT SKATER (LEFT / RIGHT)', 152, 136, PAL.white, 1);
+  drawTextShadow(ctx, 'SELECT SKATER (LEFT / RIGHT)', Math.round(W / 2), 136, PAL.white, '#07060d', 1, 'center');
   ROSTER.forEach((ch, idx) => {
-    // Round mode: narrower cards pulled inward so the outer cards stay inside the circle
     const cw = roundMode ? 88 : 106;
     const bx = roundMode ? 104 + idx * 94 : 66 + idx * 124, by = 152;
     const chh = roundMode ? 66 : 74;
@@ -376,10 +457,8 @@ function drawTitle() {
     drawTextShadow(ctx, ch.name, bx + Math.round((cw - textWidth(ch.name)) / 2), by + (roundMode ? 54 : 56), sel ? ch.accent : PAL.white, 1);
   });
   const activeCh = currentChar();
-  // Round mode: role line sits between the cards and the stacked buttons (no overlap)
   drawTextShadow(ctx, activeCh.role, Math.round((W - textWidth(activeCh.role)) / 2), roundMode ? 223 : 234, activeCh.accent, 1);
 
-  // Action Buttons
   const drawBtn = (x, y, w, label, color) => {
     ctx.fillStyle = 'rgba(7,6,13,0.92)';
     ctx.fillRect(x, y, w, 26);
@@ -388,7 +467,6 @@ function drawTitle() {
     drawTextShadow(ctx, label, x + Math.round((w - textWidth(label)) / 2), y + 9, color, 1);
   };
   if (roundMode) {
-    // Stacked, narrow buttons kept inside the circle (safe x ~100..380 at these rows)
     const rb = (y, label, color) => {
       ctx.fillStyle = 'rgba(7,6,13,0.92)';
       ctx.fillRect(150, y, 180, 16);
@@ -396,32 +474,43 @@ function drawTitle() {
       ctx.strokeRect(150, y, 180, 16);
       drawTextShadow(ctx, label, Math.round(W / 2), y + 5, color, '#07060d', 1, 'center');
     };
-    // Buttons start at 236 so the tagline (y 223..230) has clear air above the first border
-    rb(236, 'ENTER: PLAY ISSUE 1', PAL.lime);
-    rb(254, 'L: STAGE SELECT', PAL.cyan);
+    rb(236, `ENTER: PLAY ISSUE ${state.issueIdx + 1}`, PAL.lime);
+    rb(254, 'L: ISSUE + STAGE SELECT', PAL.cyan);
     rb(272, 'G: ART PACK', PAL.magenta);
     drawTextShadow(ctx, `V: ROUND - M: ${isMuted() ? 'MUTED' : 'AUDIO ON'}`, Math.round(W / 2), 293, '#8f7fd0', '#07060d', 1, 'center');
     return;
   }
-  drawBtn(26, 254, 172, 'ENTER: PLAY ISSUE 1', PAL.lime);
-  drawBtn(208, 254, 134, 'L: STAGE SELECT', PAL.cyan);
+  drawBtn(26, 254, 172, `ENTER: PLAY ISSUE ${state.issueIdx + 1}`, PAL.lime);
+  drawBtn(208, 254, 134, 'L: ISSUE SELECT', PAL.cyan);
   drawBtn(352, 254, 102, 'G: ART PACK', PAL.magenta);
 
-  drawTextShadow(ctx, `16/16 ISSUE 1 ASSETS LOADED - V: ROUND MODE - M: ${isMuted() ? 'MUTED' : 'AUDIO ON'}`, 36, 294, '#8f7fd0', 1);
+  const totalLoaded = I1.loadedCount + (I2 ? I2.loadedCount : 0);
+  const totalCount = I1.totalCount + (I2 ? I2.totalCount : 0);
+  drawTextShadow(ctx, `${totalLoaded}/${totalCount} ASSETS LOADED - V: ROUND MODE - M: ${isMuted() ? 'MUTED' : 'AUDIO ON'}`, Math.round(W / 2), 294, '#8f7fd0', '#07060d', 1, 'center');
 }
 
-// Round AMOLED Issue Select: compact, centred layout inside the circular safe zone.
-const ROUND_ISSUE_CARDS = { x0: 112, w: 124, gap: 8, y0: 70, h: 48, rowGap: 4 };
 function drawRoundIssues() {
   const cx = Math.round(W / 2);
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
-  drawTextShadow(ctx, 'ISSUE SELECT', cx, 38, PAL.lime, '#07060d', 1, 'center');
-  drawTextShadow(ctx, `FRAGMENTS: ${state.fragments}/8`, cx, 52, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, `ISSUE SELECT - FRAG ${state.fragments}/8`, cx, 32, PAL.lime, '#07060d', 1, 'center');
+
+  // Clickable Issue 001 / Issue 002 pills (inside x 134..346)
+  [0, 1].forEach((idx) => {
+    const iss = CAMPAIGN_ISSUES[idx];
+    const sel = state.issueIdx === idx;
+    const px = idx === 0 ? 134 : 244;
+    ctx.fillStyle = sel ? '#2a1a4e' : '#0e0a1a';
+    ctx.fillRect(px, 46, 102, 16);
+    ctx.strokeStyle = sel ? iss.accent : '#3a2a66';
+    ctx.lineWidth = sel ? 2 : 1;
+    ctx.strokeRect(px, 46, 102, 16);
+    drawTextShadow(ctx, iss.code, px + 51, 51, sel ? iss.accent : '#9e8fd8', '#07060d', 1, 'center');
+  });
 
   const G = ROUND_ISSUE_CARDS;
-  const stages = CAMPAIGN_ISSUES[0].stages;
-  stages.forEach((st, i) => {
+  const iss = currentIssue();
+  iss.stages.forEach((st, i) => {
     const sx = G.x0 + (i % 2) * (G.w + G.gap);
     const sy = G.y0 + Math.floor(i / 2) * (G.h + G.rowGap);
     const sel = i === state.stageIdx;
@@ -432,46 +521,60 @@ function drawRoundIssues() {
     ctx.strokeRect(sx, sy, G.w, G.h);
     const mx = sx + Math.round(G.w / 2);
     const shortMode = st.mode.replace('MODE_', '').replace(/_/g, ' ');
-    const shortLabel = ['FESTIVAL', 'TRICK JAM', 'VOID PLAZA', 'RAIL ESCAPE'][i];
     drawTextShadow(ctx, `${st.id}  KEY ${i + 1}`, mx, sy + 5, sel ? PAL.yellow : PAL.white, '#07060d', 1, 'center');
     drawTextShadow(ctx, shortMode, mx, sy + 19, st.drained ? PAL.magenta : PAL.cyan, '#07060d', 1, 'center');
-    drawTextShadow(ctx, shortLabel, mx, sy + 33, PAL.white, '#07060d', 1, 'center');
+    drawTextShadow(ctx, st.shortLabel, mx, sy + 33, PAL.white, '#07060d', 1, 'center');
   });
 
-  // Issues 002-004: narrow centred rows
-  const rw = 230, rx = cx - Math.round(rw / 2);
-  CAMPAIGN_ISSUES.slice(1).forEach((iss, i) => {
+  // Issues 003-004: narrow centred Coming Next rows
+  const rw = 226, rx = cx - Math.round(rw / 2);
+  CAMPAIGN_ISSUES.slice(2).forEach((up, i) => {
     const iy = 178 + i * 22;
     ctx.fillStyle = '#0e0a1a';
     ctx.fillRect(rx, iy, rw, 19);
     ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
     ctx.strokeRect(rx, iy, rw, 19);
-    const short = iss.title.split(' - ').pop();
-    drawTextShadow(ctx, `${iss.code.replace('ISSUE ', '')} ${short}`, rx + 6, iy + 6, iss.accent, 1);
+    const short = up.title.split(' - ').pop();
+    drawTextShadow(ctx, `${up.code.replace('ISSUE ', '')} ${short}`, rx + 6, iy + 6, up.accent, 1);
     drawTextShadow(ctx, 'COMING NEXT', rx + rw - 6 - textWidth('COMING NEXT'), iy + 6, '#7a6aa0', 1);
   });
 
-  drawTextShadow(ctx, 'ENTER: JUMP - G: GALLERY - ESC: TITLE', cx, 252, PAL.cyan, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'UP/DN: ISSUE - 1-4: STAGE', cx, 232, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'ENTER: PLAY - G: ART - ESC: TITLE', cx, 246, PAL.cyan, '#07060d', 1, 'center');
 }
 
 function drawIssues() {
   if (roundMode) { drawRoundIssues(); return; }
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
-  drawTextShadow(ctx, 'SK8 SPL@ - CAMPAIGN ISSUE SELECT', 120, 12, PAL.lime, 1);
-  drawTextShadow(ctx, 'FRAGMENT LEDGER: 0 / 8', 176, 26, PAL.yellow, 1);
+  drawTextShadow(ctx, 'SK8 SPL@ - CAMPAIGN ISSUE SELECT', Math.round(W / 2), 10, PAL.lime, '#07060d', 1, 'center');
+  drawTextShadow(ctx, `FRAGMENT LEDGER: ${state.fragments} / 8`, Math.round(W / 2), 23, PAL.yellow, '#07060d', 1, 'center');
 
-  // Issue 001 Card (Unlocked + Playable with 4 direct stage jumps!)
+  // Issue 001 & Issue 002 Selectable Tabs
+  [0, 1].forEach((idx) => {
+    const iss = CAMPAIGN_ISSUES[idx];
+    const sel = state.issueIdx === idx;
+    const tx = idx === 0 ? 14 : 246;
+    ctx.fillStyle = sel ? '#241545' : '#0e0a1a';
+    ctx.fillRect(tx, 39, 220, 24);
+    ctx.strokeStyle = sel ? iss.accent : '#3a2a66';
+    ctx.lineWidth = sel ? 2 : 1;
+    ctx.strokeRect(tx, 39, 220, 24);
+    drawTextShadow(ctx, `${iss.code}: ${idx === 0 ? 'PRISM CORE' : 'GRIND REAPER'}`, tx + 10, 47, sel ? iss.accent : '#9e8fd8', 1);
+    drawTextShadow(ctx, idx === 0 ? '0/8' : '1/8', tx + 190, 47, PAL.yellow, 1);
+  });
+
+  // Active Playable Issue Card (4 direct stage jumps!)
+  const iss = currentIssue();
   ctx.fillStyle = '#140e2a';
-  ctx.fillRect(14, 42, W - 28, 108);
-  ctx.strokeStyle = PAL.lime; ctx.lineWidth = 2;
-  ctx.strokeRect(14, 42, W - 28, 108);
-  drawTextShadow(ctx, 'ISSUE 001: SHATTERING OF PRISM CORE', 24, 50, PAL.lime, 1);
-  drawTextShadow(ctx, 'PLAYABLE (0/8)', 352, 50, PAL.yellow, 1);
+  ctx.fillRect(14, 70, W - 28, 102);
+  ctx.strokeStyle = iss.accent; ctx.lineWidth = 2;
+  ctx.strokeRect(14, 70, W - 28, 102);
+  drawTextShadow(ctx, `${iss.code}: ${iss.title}`, 24, 78, iss.accent, 1);
+  drawTextShadow(ctx, iss.fragmentLabel, W - 24 - textWidth(iss.fragmentLabel), 78, PAL.yellow, 1);
 
-  const stages = CAMPAIGN_ISSUES[0].stages;
-  stages.forEach((st, i) => {
-    const sx = 22 + i * 110, sy = 68;
+  iss.stages.forEach((st, i) => {
+    const sx = 22 + i * 110, sy = 94;
     const sel = i === state.stageIdx;
     ctx.fillStyle = sel ? '#2a1a4e' : '#0d091c';
     ctx.fillRect(sx, sy, 104, 68);
@@ -481,58 +584,46 @@ function drawIssues() {
     drawTextShadow(ctx, st.id, sx + 8, sy + 8, sel ? PAL.yellow : PAL.white, 1);
     const shortMode = st.mode.replace('MODE_', '').replace(/_/g, ' ');
     drawTextShadow(ctx, shortMode, sx + 8, sy + 22, st.drained ? PAL.magenta : PAL.cyan, 1);
-    const shortLabel = ['FESTIVAL', 'TRICK JAM', 'VOID PLAZA', 'RAIL ESCAPE'][i];
-    drawTextShadow(ctx, shortLabel, sx + 8, sy + 38, PAL.white, 1);
+    drawTextShadow(ctx, st.shortLabel, sx + 8, sy + 38, PAL.white, 1);
     drawTextShadow(ctx, `KEY ${i + 1}`, sx + 8, sy + 54, PAL.lime, 1);
   });
 
-  // Issues 002, 003, 004 - Coming Next Roadmap Cards
-  CAMPAIGN_ISSUES.slice(1).forEach((iss, i) => {
-    const iy = 160 + i * 40;
+  // Issues 003, 004 - Coming Next Roadmap Cards
+  CAMPAIGN_ISSUES.slice(2).forEach((up, i) => {
+    const iy = 184 + i * 42;
     ctx.fillStyle = '#0e0a1a';
     ctx.fillRect(14, iy, W - 28, 34);
     ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
     ctx.strokeRect(14, iy, W - 28, 34);
-    drawTextShadow(ctx, `${iss.code}: ${iss.title}`, 24, iy + 7, iss.accent, 1);
-    drawTextShadow(ctx, `${iss.world} - ${iss.fragmentLabel}`, 24, iy + 20, '#8f7fd0', 1);
+    drawTextShadow(ctx, `${up.code}: ${up.title}`, 24, iy + 7, up.accent, 1);
+    drawTextShadow(ctx, `${up.world} - ${up.fragmentLabel}`, 24, iy + 20, '#8f7fd0', 1);
     drawTextShadow(ctx, 'COMING NEXT', W - 102, iy + 13, '#7a6aa0', 1);
   });
 
-  drawTextShadow(ctx, 'ENTER/CLICK: JUMP TO STAGE - G: COMIC GALLERY - ESC: TITLE', 32, 294, PAL.cyan, 1);
+  drawTextShadow(ctx, 'UP/DN: ISSUE - 1-4/CLICK: STAGE - G: GALLERY - ESC: TITLE', Math.round(W / 2), 294, PAL.cyan, '#07060d', 1, 'center');
 }
 
 function drawGallery() {
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
-  const items = [
-    { file: 'scene_01_prologue_festival.png', label: 'SCENE 01 - MIDNIGHT SPLAT FESTIVAL PROLOGUE' },
-    { file: 'scene_02_dr_void_shatter.png', label: 'SCENE 02 - DR. VOID SHATTERS THE PRISM CORE' },
-    { file: 'scene_03_aftermath_gameplay.png', label: 'SCENE 03 - VOID-DRAINED FESTIVAL AFTERMATH' },
-    { file: 'scene_04_rooftop_vow.png', label: 'SCENE 04 - CHIPEE OVERLOOK ROOFTOP VOW' },
-    { file: 'issue1_level1_story_scenes_2x.png', label: 'GAD STORY SCENES SHEET (ALL 4 COMIC BEATS)' },
-    { file: 'issue1_level1_sheets_2x.png', label: 'GAD SPRITE + TILESET AUDIT SHEET (16/16 PASS)' },
-  ];
-  const cur = items[state.galleryIdx % items.length];
-  const img = I1.images[cur.file];
+  const cur = GALLERY_ITEMS[state.galleryIdx % GALLERY_ITEMS.length];
+  const img = cur.pack === 2 ? (I2 && I2.images[cur.file]) : I1.images[cur.file];
   if (img) {
     const scale = Math.min((W - 24) / img.width, (H - 58) / img.height);
     const dw = Math.round(img.width * scale), dh = Math.round(img.height * scale);
     ctx.drawImage(img, Math.round((W - dw) / 2), Math.round(28 + (H - 58 - dh) / 2), dw, dh);
   }
-  drawTextShadow(ctx, `(${state.galleryIdx + 1}/6) ${cur.label}`, 14, 10, PAL.lime, 1);
-  drawTextShadow(ctx, 'LEFT/RIGHT/CLICK: NEXT - ENTER/ESC: BACK', 100, H - 18, PAL.yellow, 1);
+  drawTextShadow(ctx, `(${state.galleryIdx + 1}/${GALLERY_ITEMS.length}) ${cur.label}`, 14, 10, PAL.lime, 1);
+  drawTextShadow(ctx, 'LEFT/RIGHT/CLICK: NEXT - ENTER/ESC: BACK', Math.round(W / 2), H - 18, PAL.yellow, '#07060d', 1, 'center');
 }
 
-// Round AMOLED: the 480x320 frame is scaled to fill the 466 circle's height, so the outer
-// ~80px on each side (and the extreme top/bottom rows) fall outside the visible circle.
-// Draw a compact, centred HUD inside the circular safe zone instead.
 function drawRoundHUD() {
-  const st = CAMPAIGN_ISSUES[0].stages[state.stageIdx];
+  const st = currentStageMeta();
   const ch = currentChar();
   const modeLabel = st.mode.replace('MODE_', '').replace(/_/g, ' ');
   ctx.fillStyle = 'rgba(7,6,13,0.84)';
   ctx.fillRect(132, 34, 216, 45);
-  ctx.strokeStyle = st.drained ? PAL.magenta : PAL.lime; ctx.lineWidth = 1;
+  ctx.fillStyle = st.drained ? PAL.magenta : PAL.lime;
   ctx.fillRect(132, 78, 216, 1);
 
   I1.drawPortrait(ctx, ch.portraitIdx, 138, 39, 1);
@@ -541,7 +632,6 @@ function drawRoundHUD() {
   drawTextShadow(ctx, `STAGE ${st.id}`, 262, 40, st.drained ? PAL.magenta : PAL.cyan, 1);
   drawTextShadow(ctx, modeLabel, 262, 52, PAL.yellow, 1);
 
-  // FRAG sits on its own row below the mode label (mode label y 52..59, FRAG y 68..75)
   const fragTxt = `FRAG ${state.fragments}/8`;
   const fw = textWidth(fragTxt) + 10;
   I1.drawFragment(ctx, 2, Math.round(W / 2 - fw / 2), 68, 1);
@@ -553,7 +643,7 @@ function drawRoundHUD() {
 
 function drawHUD() {
   if (roundMode) { drawRoundHUD(); return; }
-  const st = CAMPAIGN_ISSUES[0].stages[state.stageIdx];
+  const st = currentStageMeta();
   const ch = currentChar();
   ctx.fillStyle = 'rgba(7,6,13,0.82)';
   ctx.fillRect(0, 0, W, 28);
@@ -572,7 +662,6 @@ function drawHUD() {
     drawTextShadow(ctx, `COMBO x${combo}`, 288, 10, PAL.yellow, 1);
   }
 
-  // Fragment Ledger (0 / 8 in Level 1)
   I1.drawFragment(ctx, 2, 382, 14, 1);
   drawTextShadow(ctx, `FRAG ${state.fragments}/8`, 392, 10, PAL.magenta, 1);
 }
@@ -599,7 +688,6 @@ function present() {
     sctx.beginPath();
     sctx.arc(ROUND / 2, ROUND / 2, ROUND / 2, 0, Math.PI * 2);
     sctx.clip();
-    // Scale 480x320 cleanly into the 466x466 round AMOLED safe zone
     const scale = ROUND / H;
     const dw = Math.round(W * scale);
     const ox = Math.round((ROUND - dw) / 2);
@@ -612,29 +700,46 @@ function render() {
   if (state.scene === 'title') drawTitle();
   else if (state.scene === 'issues') drawIssues();
   else if (state.scene === 'gallery') drawGallery();
-  else if (state.scene === 'cutscene') { if (activeCutscene) activeCutscene.draw(ctx, I1); }
+  else if (state.scene === 'cutscene') { if (activeCutscene) activeCutscene.draw(ctx, I1, I2); }
   else if (state.scene === 'play' || state.scene === 'pause' || state.scene === 'gameover') {
-    if (activeMode) activeMode.draw(ctx, ART, I1);
+    if (activeMode) activeMode.draw(ctx, ART, I1, I2);
     drawHUD();
     if (state.scene === 'pause') drawOverlay('PAUSED', 'ENTER: RESUME - R: RESTART STAGE', 'L: ISSUE + STAGE SELECT', PAL.cyan);
     if (state.scene === 'gameover') drawOverlay('WIPEOUT!', `FINAL SCORE: ${state.score}`, 'ENTER: RETRY STAGE - L: STAGE SELECT', PAL.magenta);
   } else if (state.scene === 'complete') {
-    const sc = I1.images['scene_04_rooftop_vow.png'];
-    if (sc) ctx.drawImage(sc, 0, 0);
-    drawOverlay('ISSUE 001 CLEAR!', `SCORE: ${state.score} - FRAGMENTS: 0 / 8`, 'NEXT UP: ISSUE 002 - THE GRIND REAPER', PAL.lime);
-    if (roundMode) {
-      // The baked-in dialogue box on scene_04 (x 77..402, y 249..296) clips at the bottom of the
-      // circle: hide it and redraw a compact caption higher up inside the circular safe area.
-      ctx.fillStyle = '#07060d';
-      ctx.fillRect(70, 240, 340, 80);
-      ctx.fillStyle = '#0a0816';
-      ctx.fillRect(140, 219, 200, 40);
-      ctx.strokeStyle = PAL.lime; ctx.lineWidth = 1;
-      ctx.strokeRect(140, 219, 200, 40);
-      const cx = Math.round(W / 2);
-      drawTextShadow(ctx, 'CHIPEE:', cx, 223, PAL.lime, '#07060d', 1, 'center');
-      drawTextShadow(ctx, "LET'S BRING THE COLOUR BACK.", cx, 233, PAL.white, '#07060d', 1, 'center');
-      drawTextShadow(ctx, 'LEVEL 2 - MIDNIGHT CITY', cx, 245, PAL.yellow, '#07060d', 1, 'center');
+    if (state.issueIdx === 1) {
+      const sc = I2 && I2.images['scene_l2_03_midnight_restored.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      drawOverlay('ISSUE 002 CLEAR!', `SCORE: ${state.score} - FRAGMENTS: ${state.fragments} / 8`, 'NEXT UP: ISSUE 003 - TIMBER TERROR', PAL.magenta);
+      if (roundMode) {
+        ctx.fillStyle = '#07060d';
+        ctx.fillRect(68, 0, 344, 46);
+        ctx.fillRect(68, 244, 344, 76);
+        ctx.fillStyle = '#0a0816';
+        ctx.fillRect(136, 219, 208, 40);
+        ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
+        ctx.strokeRect(136, 219, 208, 40);
+        const cx = Math.round(W / 2);
+        drawTextShadow(ctx, 'DEAD SHIFT:', cx, 223, PAL.magenta, '#07060d', 1, 'center');
+        drawTextShadow(ctx, "COLOUR'S BACK. SEVEN TO GO.", cx, 233, PAL.white, '#07060d', 1, 'center');
+        drawTextShadow(ctx, 'LEVEL 3 - CAMP WEIRD', cx, 245, PAL.orange, '#07060d', 1, 'center');
+      }
+    } else {
+      const sc = I1.images['scene_04_rooftop_vow.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      drawOverlay('ISSUE 001 CLEAR!', `SCORE: ${state.score} - FRAGMENTS: ${state.fragments} / 8`, 'NEXT UP: ISSUE 002 - THE GRIND REAPER', PAL.lime);
+      if (roundMode) {
+        ctx.fillStyle = '#07060d';
+        ctx.fillRect(70, 240, 340, 80);
+        ctx.fillStyle = '#0a0816';
+        ctx.fillRect(140, 219, 200, 40);
+        ctx.strokeStyle = PAL.lime; ctx.lineWidth = 1;
+        ctx.strokeRect(140, 219, 200, 40);
+        const cx = Math.round(W / 2);
+        drawTextShadow(ctx, 'CHIPEE:', cx, 223, PAL.lime, '#07060d', 1, 'center');
+        drawTextShadow(ctx, "LET'S BRING THE COLOUR BACK.", cx, 233, PAL.white, '#07060d', 1, 'center');
+        drawTextShadow(ctx, 'LEVEL 2 - MIDNIGHT CITY', cx, 245, PAL.yellow, '#07060d', 1, 'center');
+      }
     }
   }
   present();
@@ -643,35 +748,67 @@ function render() {
 /* ------------------------------------------------------------------ BOOT */
 async function boot() {
   fitViewport();
-  const [phyRes, artRes, i1Res] = await Promise.all([
+  const [phyRes, artRes, i1Res, i2Res] = await Promise.all([
     fetch('./data/physics.json', { cache: 'no-cache' }).then((r) => r.json()),
     loadSprites(['./art/', '../art/', 'art/']),
     loadIssue1Assets('./art_issue1/'),
+    loadIssue2Assets('./art_issue2/'),
   ]);
   PHY = phyRes;
   ART = artRes;
   I1 = i1Res;
+  I2 = i2Res;
 
-  // Read-only + playtest debug handle for automated verification + Game Testing bot
   window.__SK8_DEBUG = {
     getState: () => ({
       scene: state.scene,
       char: currentChar().id,
+      issueIdx: state.issueIdx,
+      issueCode: currentIssue().code,
       stageIdx: state.stageIdx,
-      stageId: CAMPAIGN_ISSUES[0].stages[state.stageIdx]?.id,
+      stageId: currentStageMeta()?.id,
       score: state.score,
       lives: state.lives,
       fragments: state.fragments,
       issue1Loaded: I1.loadedCount,
       issue1Total: I1.totalCount,
       issue1Failed: I1.failed,
+      issue2Loaded: I2.loadedCount,
+      issue2Total: I2.totalCount,
+      issue2Failed: I2.failed,
       roundMode,
+      boss: activeMode && activeMode.getBossState ? activeMode.getBossState() : null,
     }),
-    jumpStage: (idx) => { state.lives = 3; startStage(idx, false); },
-    openIssues: () => { sfx.grindStop(); state.scene = 'issues'; },
-    openGallery: (idx = 0) => { sfx.grindStop(); state.galleryIdx = idx; state.galleryReturn = state.scene === 'title' ? 'title' : (state.scene === 'gallery' ? state.galleryReturn : 'issues'); state.scene = 'gallery'; },
-    playCutscene: (kind) => { sfx.grindStop(); state.scene = 'cutscene'; activeCutscene = createCutscene(kind, () => { state.scene = 'issues'; }); },
+    selectIssue: (issueIdx) => { state.issueIdx = Math.max(0, Math.min(1, Number(issueIdx) || 0)); },
+    jumpStage: (idxOrId, issueIdx) => {
+      state.lives = 3;
+      if (typeof idxOrId === 'string' && /^[12]-[1-4]$/.test(idxOrId)) {
+        const [iss, st] = idxOrId.split('-').map(Number);
+        startStage(st - 1, false, iss - 1);
+      } else {
+        startStage(Number(idxOrId) || 0, false, issueIdx != null ? Number(issueIdx) : state.issueIdx);
+      }
+    },
+    openIssues: (issueIdx) => {
+      sfx.grindStop();
+      if (issueIdx != null) state.issueIdx = Math.max(0, Math.min(1, Number(issueIdx) || 0));
+      state.scene = 'issues';
+    },
+    openGallery: (idx = 0) => {
+      sfx.grindStop();
+      state.galleryIdx = idx;
+      state.galleryReturn = state.scene === 'title' ? 'title' : (state.scene === 'gallery' ? state.galleryReturn : 'issues');
+      state.scene = 'gallery';
+    },
+    playCutscene: (kind) => {
+      sfx.grindStop();
+      state.scene = 'cutscene';
+      activeCutscene = createCutscene(kind, () => { state.scene = 'issues'; });
+    },
     toggleRound: () => toggleScreenMode(),
+    getBossState: () => (activeMode && activeMode.getBossState ? activeMode.getBossState() : null),
+    debugBreakAnchor: (idx) => { if (activeMode && activeMode.debugBreakAnchor) activeMode.debugBreakAnchor(idx, addScore); },
+    debugDefeatBoss: () => { if (activeMode && activeMode.debugTriggerFinisher) activeMode.debugTriggerFinisher(addScore); },
   };
 
   let acc = 0, last = performance.now();
