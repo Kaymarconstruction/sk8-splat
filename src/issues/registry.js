@@ -1,10 +1,11 @@
-// SK8 SPL@ Campaign Registry - modular Issue 1–4 roadmap.
-// Issues 001 & 002 are fully playable; Issues 003–004 are structured slots ready for next builds.
+// SK8 SPL@ Campaign Registry - modular Level 1–4 roadmap.
+// Levels 1, 2 & 3 are fully playable; Level 4 is structured as the next build slot.
 
 export const CAMPAIGN_ISSUES = [
   {
     id: 1,
-    code: 'ISSUE 001',
+    code: 'LEVEL 1',
+    shortCode: 'LVL 1',
     title: 'THE SHATTERING OF THE PRISM CORE',
     world: 'MIDNIGHT SPLAT FESTIVAL',
     status: 'playable',
@@ -21,7 +22,8 @@ export const CAMPAIGN_ISSUES = [
   },
   {
     id: 2,
-    code: 'ISSUE 002',
+    code: 'LEVEL 2',
+    shortCode: 'LVL 2',
     title: 'MIDNIGHT CITY - THE GRIND REAPER',
     world: 'WORLD 01: MIDNIGHT CITY',
     status: 'playable',
@@ -38,19 +40,26 @@ export const CAMPAIGN_ISSUES = [
   },
   {
     id: 3,
-    code: 'ISSUE 003',
+    code: 'LEVEL 3',
+    shortCode: 'LVL 3',
     title: 'CAMP WEIRD - TIMBER TERROR',
     world: 'WORLD 02: CAMP WEIRD',
-    status: 'coming_next',
+    status: 'playable',
     fragmentsIn: 1,
     fragmentsOut: 2,
-    fragmentLabel: '1/8 -> 2/8 ORANGE',
+    fragmentLabel: '1/8 -> 2/8 TANGERINE',
     accent: '#ff7a18',
-    stages: [],
+    stages: [
+      { id: '3-1', name: '3-1 CAMP WEIRD ENTRY + CABINS', mode: 'MODE_PLATFORMER', shortLabel: 'CAMP ENTRY', subtitle: 'SECTION 1 - MUSHROOMS + VOID LOGGERS', drained: false },
+      { id: '3-2', name: '3-2 THE LOG RUN DOWNHILL', mode: 'MODE_DOWNHILL', shortLabel: 'LOG RUN', subtitle: 'SECTION 2 - DODGE LOGS + GRIND TRUNKS', drained: false },
+      { id: '3-3', name: '3-3 LOG-TRESTLE COASTER', mode: 'MODE_COASTER_GRIND', shortLabel: 'TRESTLE', subtitle: 'SECTION 3 - ELEVATED FOREST RAILS', drained: false },
+      { id: '3-4', name: '3-4 BOSS: TIMBER TERROR', mode: 'MODE_BOSS_ARENA', shortLabel: 'TIMBER BOSS', subtitle: 'SECTION 4 - THREE KNOCKS SHOWDOWN', drained: true },
+    ],
   },
   {
     id: 4,
-    code: 'ISSUE 004',
+    code: 'LEVEL 4',
+    shortCode: 'LVL 4',
     title: 'DEEP COSMIC ORBIT - CAPTAIN GLITCH',
     world: 'WORLD 03: COSMIC ORBIT',
     status: 'coming_next',

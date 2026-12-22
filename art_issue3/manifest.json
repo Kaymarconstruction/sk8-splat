@@ -1,0 +1,279 @@
+{
+  "game": "SK8 SPL@",
+  "issue": 3,
+  "level": 3,
+  "world": "World 02: Camp Weird",
+  "title": "Timber Terror",
+  "generated": "2026-12-22",
+  "paletteSource": "/workspace/sk8-splat/art/palette.json",
+  "paletteColors": 34,
+  "colorFormat": "RGBA PNG, locked 34-colour RGB565-exact palette, alpha strictly 0 or 255",
+  "nativeResolution": [
+    480,
+    320
+  ],
+  "roundSafeZone": "466x466 AMOLED safe crop (HUD & dialogue centered x=54..426, y=10..306)",
+  "fragmentsEnteringLevel3": 1,
+  "fragmentsRecoveredInLevel3": 2,
+  "fragmentRecoveredThisLevel": {
+    "index": 2,
+    "name": "Tangerine Fragment",
+    "colorHex": "#FF7918",
+    "holder": "Squatch"
+  },
+  "totalFragments": 8,
+  "nextLevelHook": "Level 4 — World 03: Deep Cosmic Orbit (Captain Glitch)",
+  "parallax": [
+    {
+      "file": "parallax_world02_sky.png",
+      "layer": 0,
+      "scrollFactor": 0.1,
+      "seamlessHorizontal": true,
+      "opaque": true
+    },
+    {
+      "file": "parallax_world02_mid.png",
+      "layer": 1,
+      "scrollFactor": 0.35,
+      "seamlessHorizontal": true,
+      "opaque": false
+    },
+    {
+      "file": "parallax_world02_near.png",
+      "layer": 2,
+      "scrollFactor": 0.65,
+      "seamlessHorizontal": true,
+      "opaque": false
+    }
+  ],
+  "assets": {
+    "boss_timber_terror.png": {
+      "type": "boss_spritesheet",
+      "dimensions": [
+        384,
+        384
+      ],
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "cols": 4,
+      "rows": 4,
+      "animations": {
+        "idle_chest_glow": {
+          "row": 0,
+          "frames": 4,
+          "fps": 5,
+          "loop": true
+        },
+        "axe_chop_and_pinned": {
+          "row": 1,
+          "frames": 4,
+          "fps": 7,
+          "loop": false,
+          "note": "f2 axe pinned in ground (grindable handle), f3 stunned vulnerable chest"
+        },
+        "root_slam_and_log_toss": {
+          "row": 2,
+          "frames": 4,
+          "fps": 8,
+          "loop": false
+        },
+        "restored_old_timber": {
+          "row": 3,
+          "frames": 4,
+          "fps": 5,
+          "loop": true,
+          "note": "f2-f3 presenting Tangerine Prism Fragment"
+        }
+      }
+    },
+    "enemy_void_logger.png": {
+      "type": "enemy_spritesheet",
+      "dimensions": [
+        128,
+        32
+      ],
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "cols": 4,
+      "rows": 1,
+      "skateboardCheck": "2 trucks + 4 attached wheels visible in all 4 frames",
+      "frames": [
+        "cruise",
+        "carve",
+        "axe_swing",
+        "splat_hit"
+      ]
+    },
+    "props_camp_weird.png": {
+      "type": "packed_props_sheet",
+      "dimensions": [
+        128,
+        64
+      ],
+      "rects": {
+        "npc_shroom_kid_f0": {
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 24
+        },
+        "npc_shroom_kid_f1": {
+          "x": 24,
+          "y": 0,
+          "w": 24,
+          "h": 24
+        },
+        "bouncy_mushroom_rest": {
+          "x": 48,
+          "y": 0,
+          "w": 32,
+          "h": 24
+        },
+        "bouncy_mushroom_boing": {
+          "x": 80,
+          "y": 0,
+          "w": 32,
+          "h": 24
+        },
+        "rolling_log_f0": {
+          "x": 0,
+          "y": 32,
+          "w": 32,
+          "h": 32
+        },
+        "rolling_log_f1": {
+          "x": 32,
+          "y": 32,
+          "w": 32,
+          "h": 32
+        },
+        "rolling_log_f2": {
+          "x": 64,
+          "y": 32,
+          "w": 32,
+          "h": 32
+        },
+        "rolling_log_f3": {
+          "x": 96,
+          "y": 32,
+          "w": 32,
+          "h": 32
+        }
+      }
+    },
+    "tileset_world02_camp_weird.png": {
+      "type": "tileset",
+      "dimensions": [
+        256,
+        128
+      ],
+      "tileSize": 16,
+      "cols": 16,
+      "rows": 8,
+      "landmarks": {
+        "welcome_camp_weird_sign": {
+          "x": 0,
+          "y": 48,
+          "w": 96,
+          "h": 48
+        },
+        "hollow_stump_cave": {
+          "x": 96,
+          "y": 48,
+          "w": 64,
+          "h": 48
+        },
+        "tangerine_fragment_16x16_f0": {
+          "x": 160,
+          "y": 48,
+          "w": 16,
+          "h": 16
+        },
+        "tangerine_fragment_16x16_f1": {
+          "x": 176,
+          "y": 48,
+          "w": 16,
+          "h": 16
+        },
+        "tangerine_fragment_hero_32x32": {
+          "x": 192,
+          "y": 48,
+          "w": 32,
+          "h": 32
+        },
+        "pine_quarterpipe_ramp": {
+          "x": 160,
+          "y": 80,
+          "w": 48,
+          "h": 32
+        },
+        "checkpoint_totem_lantern": {
+          "x": 208,
+          "y": 80,
+          "w": 16,
+          "h": 32
+        },
+        "camp_weird_tent": {
+          "x": 224,
+          "y": 80,
+          "w": 32,
+          "h": 32
+        }
+      }
+    },
+    "parallax_world02_sky.png": {
+      "type": "parallax_layer",
+      "layer": 0,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessHorizontal": true
+    },
+    "parallax_world02_mid.png": {
+      "type": "parallax_layer",
+      "layer": 1,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessHorizontal": true
+    },
+    "parallax_world02_near.png": {
+      "type": "parallax_layer",
+      "layer": 2,
+      "dimensions": [
+        480,
+        320
+      ],
+      "seamlessHorizontal": true
+    },
+    "scene_l3_01_log_run_downhill.png": {
+      "type": "story_scene",
+      "section": 2,
+      "mode": "MODE_DOWNHILL",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_l3_02_timber_terror_boss.png": {
+      "type": "story_scene",
+      "section": 5,
+      "mode": "MODE_BOSS_ARENA",
+      "dimensions": [
+        480,
+        320
+      ]
+    },
+    "scene_l3_03_camp_restored.png": {
+      "type": "story_scene",
+      "section": "Ending Cutscene",
+      "mode": "CUTSCENE",
+      "dimensions": [
+        480,
+        320
+      ]
+    }
+  }
+}

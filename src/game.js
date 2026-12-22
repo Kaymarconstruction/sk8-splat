@@ -1,4 +1,4 @@
-// SK8 SPL@ - Campaign Engine (Issues 001 & 002 Playable; Modular for Issues 001–004)
+// SK8 SPL@ - Campaign Engine (Levels 1, 2 & 3 Playable; Modular for Levels 1–4)
 // Fixed 60 Hz logic, 480x320 landscape + 466x466 round AMOLED safe-zone presentation.
 import { loadSprites, drawFrame, PAL } from './sprites.js';
 import { sfx, unlockAudio, toggleMute, isMuted } from './audio.js';
@@ -6,15 +6,32 @@ import { drawTextShadow, textWidth } from './font.js';
 import { CAMPAIGN_ISSUES, ROSTER } from './issues/registry.js';
 import { loadIssue1Assets } from './issues/issue1_assets.js';
 import { loadIssue2Assets } from './issues/issue2_assets.js';
+import { loadIssue3Assets } from './issues/issue3_assets.js';
 import { buildStage1_1, buildStage1_3 } from './issues/issue1_data.js';
 import { buildStage2_1, buildStage2_2 } from './issues/issue2_data.js';
+import { buildStage3_1 } from './issues/issue3_data.js';
 import { createPlatformer } from './modes/platformer.js';
 import { createHalfpipe } from './modes/halfpipe.js';
 import { createCoaster } from './modes/coaster.js';
+import { createDownhill } from './modes/downhill.js';
 import { createBossArena } from './modes/boss_arena.js';
+import { createTimberBossArena } from './modes/boss_timber.js';
 import { createCutscene } from './cutscenes.js';
+import {
+  getLeaderboard,
+  getBestScore,
+  qualifiesForLeaderboard,
+  submitScore,
+  createInitialsEntry,
+  updateLeaderboardScreen,
+  drawLeaderboardScreen,
+  cgGameplayStart,
+  cgGameplayStop,
+  cgHappytime,
+} from './leaderboard.js';
 
 const W = 480, H = 320, ROUND = 466;
+const PLAYABLE_LEVEL_COUNT = 3;
 const screen = document.getElementById('game');
 const sctx = screen.getContext('2d');
 const canvas = document.createElement('canvas');
@@ -43,11 +60,17 @@ const KEYMAP = {
   KeyP: 'pause', Escape: 'pause',
   Tab: 'select', Backspace: 'select',
   KeyR: 'restart', KeyM: 'mute',
-  KeyL: 'issues', KeyG: 'gallery',
+  KeyL: 'issues', KeyG: 'gallery', KeyH: 'scores',
 };
+
+let activeInitials = null;
 
 window.addEventListener('keydown', (e) => {
   unlockAudio();
+  // When entering 3-letter arcade initials, let A-Z/0-9/Backspace type directly!
+  if (state.scene === 'initials' && activeInitials) {
+    if (activeInitials.handleTypedKey(e)) return;
+  }
   if (e.code === 'KeyV') { e.preventDefault(); if (!e.repeat) toggleScreenMode(); return; }
   if (/^Digit[1-4]$/.test(e.code)) { if (!e.repeat) pressed['digit' + e.code.slice(5)] = true; }
   const a = KEYMAP[e.code];
@@ -169,12 +192,12 @@ function fitViewport() {
   const bw = bezelOn ? (roundMode ? 780 : 750) : (roundMode ? ROUND : W);
   const bh = bezelOn ? (roundMode ? 620 : 410) : (roundMode ? ROUND : H);
   const scale = Math.min((window.innerWidth - 16) / bw, (window.innerHeight - 16) / bh);
-  stage.style.transform = `scale(${Math.max(0.4, scale).toFixed(3)})`;
+  stage.style.transform = 'scale(' + Math.max(0.4, scale).toFixed(3) + ')';
 }
 window.addEventListener('resize', fitViewport);
 
 /* ------------------------------------------------------------ GAME STATE */
-let PHY, ART, I1, I2;
+let PHY, ART, I1, I2, I3;
 function loadSavedFragments() {
   try { return Math.max(0, Math.min(8, Number(localStorage.getItem('sk8_splat_fragments')) || 0)); }
   catch { return 0; }
@@ -184,12 +207,15 @@ function saveFragments(n) {
 }
 
 const state = {
-  scene: 'title', // title | issues | gallery | cutscene | play | pause | gameover | complete
+  scene: 'title', // title | issues | gallery | leaderboard | initials | cutscene | play | pause | gameover | complete
   charIdx: 0,     // 0 = Chipee (default), 1 = Dead Shift, 2 = Squatch
-  issueIdx: 0,    // 0 = Issue 001, 1 = Issue 002
-  stageIdx: 0,    // 0..3 within active issue
+  issueIdx: 0,    // 0 = Level 1, 1 = Level 2, 2 = Level 3
+  stageIdx: 0,    // 0..3 within active level
   galleryIdx: 0,
   galleryReturn: 'issues',
+  lbState: { tabIdx: 0, returnScene: 'title' },
+  initialsReturn: 'complete',
+  scoreSubmittedThisRun: false,
   score: 0,
   tokens: 0,
   lives: 3,
@@ -207,6 +233,44 @@ function currentStageMeta() {
   return iss.stages[state.stageIdx] || iss.stages[0];
 }
 
+function openLeaderboard(returnScene = state.scene, tabIdx = null) {
+  sfx.grindStop();
+  cgGameplayStop();
+  state.lbState.returnScene = returnScene;
+  if (tabIdx != null) state.lbState.tabIdx = Math.max(0, Math.min(4, Number(tabIdx) || 0));
+  state.scene = 'leaderboard';
+}
+
+function openInitialsFlow(returnScene) {
+  state.initialsReturn = returnScene;
+  state.scoreSubmittedThisRun = true;
+  activeInitials = createInitialsEntry(
+    state.issueIdx,
+    state.score,
+    currentChar().name,
+    () => {
+      activeInitials = null;
+      openLeaderboard(returnScene, state.issueIdx + 1);
+    },
+    () => {
+      activeInitials = null;
+      state.scene = returnScene;
+    }
+  );
+  state.scene = 'initials';
+}
+
+function finishLevel() {
+  sfx.grindStop();
+  cgGameplayStop();
+  cgHappytime();
+  if (!state.scoreSubmittedThisRun && state.score > 0 && qualifiesForLeaderboard(state.issueIdx, state.score)) {
+    openInitialsFlow('complete');
+  } else {
+    state.scene = 'complete';
+  }
+}
+
 function awardFragments(minCount) {
   if (state.fragments < minCount) {
     state.fragments = minCount;
@@ -220,21 +284,28 @@ function loseLife() {
   state.lives--;
   if (state.lives <= 0) {
     sfx.grindStop();
+    cgGameplayStop();
     sfx.over();
-    state.scene = 'gameover';
+    if (!state.scoreSubmittedThisRun && qualifiesForLeaderboard(state.issueIdx, state.score)) {
+      openInitialsFlow('gameover');
+    } else {
+      state.scene = 'gameover';
+    }
   }
 }
 
 function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
   sfx.grindStop();
-  state.issueIdx = Math.max(0, Math.min(1, issueIdx));
+  state.issueIdx = Math.max(0, Math.min(PLAYABLE_LEVEL_COUNT - 1, issueIdx));
   state.stageIdx = Math.max(0, Math.min(3, idx));
   if (state.lives <= 0) state.lives = 3;
+  state.scoreSubmittedThisRun = false;
 
   const chId = currentChar().id;
 
   if (state.issueIdx === 0) {
     if (withIntro && idx === 0) {
+      cgGameplayStop();
       state.scene = 'cutscene';
       activeCutscene = createCutscene('intro', () => startStage(0, false, 0));
       return;
@@ -243,6 +314,7 @@ function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
       activeMode = createPlatformer(buildStage1_1(), chId, PHY, () => startStage(1, false, 0), loseLife);
     } else if (idx === 1) {
       activeMode = createHalfpipe(chId, () => {
+        cgGameplayStop();
         state.scene = 'cutscene';
         activeCutscene = createCutscene('shatter', () => startStage(2, false, 0));
       });
@@ -250,14 +322,14 @@ function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
       activeMode = createPlatformer(buildStage1_3(), chId, PHY, () => startStage(3, false, 0), loseLife);
     } else if (idx === 3) {
       activeMode = createCoaster(chId, () => {
+        cgGameplayStop();
         state.scene = 'cutscene';
-        activeCutscene = createCutscene('vow', () => {
-          state.scene = 'complete';
-        });
+        activeCutscene = createCutscene('vow', () => finishLevel());
       }, loseLife);
     }
   } else if (state.issueIdx === 1) {
     if (withIntro && idx === 0) {
+      cgGameplayStop();
       state.scene = 'cutscene';
       activeCutscene = createCutscene('i2_intro', () => startStage(0, false, 1));
       return;
@@ -268,6 +340,7 @@ function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
       activeMode = createPlatformer(buildStage2_2(), chId, PHY, () => startStage(2, false, 1), loseLife);
     } else if (idx === 2) {
       activeMode = createCoaster(chId, () => {
+        cgGameplayStop();
         state.scene = 'cutscene';
         activeCutscene = createCutscene('i2_boss_intro', () => startStage(3, false, 1));
       }, loseLife, {
@@ -278,37 +351,76 @@ function startStage(idx, withIntro = false, issueIdx = state.issueIdx) {
     } else if (idx === 3) {
       activeMode = createBossArena(chId, () => {
         awardFragments(1);
+        cgGameplayStop();
+        cgHappytime();
         state.scene = 'cutscene';
-        activeCutscene = createCutscene('i2_restored', () => {
-          state.scene = 'complete';
-        });
+        activeCutscene = createCutscene('i2_restored', () => finishLevel());
+      }, loseLife);
+    }
+  } else if (state.issueIdx === 2) {
+    if (withIntro && idx === 0) {
+      cgGameplayStop();
+      state.scene = 'cutscene';
+      activeCutscene = createCutscene('i3_intro', () => startStage(0, false, 2));
+      return;
+    }
+    if (idx === 0) {
+      activeMode = createPlatformer(buildStage3_1(), chId, PHY, () => startStage(1, false, 2), loseLife);
+    } else if (idx === 1) {
+      activeMode = createDownhill(chId, () => {
+        cgGameplayStop();
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i3_stump', () => startStage(2, false, 2));
+      }, loseLife);
+    } else if (idx === 2) {
+      activeMode = createCoaster(chId, () => {
+        cgGameplayStop();
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i3_boss_intro', () => startStage(3, false, 2));
+      }, loseLife, {
+        theme: 'camp_coaster',
+        goalLabel: 'GREAT PINE',
+        clearBanner: 'GREAT PINE CLEARING REACHED!',
+      });
+    } else if (idx === 3) {
+      activeMode = createTimberBossArena(chId, () => {
+        awardFragments(2);
+        cgGameplayStop();
+        cgHappytime();
+        state.scene = 'cutscene';
+        activeCutscene = createCutscene('i3_restored', () => finishLevel());
       }, loseLife);
     }
   }
   state.scene = 'play';
+  cgGameplayStart();
 }
 
 function startCampaign(issueIdx = state.issueIdx) {
-  state.score = 0; state.tokens = 0; state.lives = 3;
+  state.score = 0; state.tokens = 0; state.lives = 3; state.scoreSubmittedThisRun = false;
   startStage(0, true, issueIdx);
 }
 
 const GALLERY_ITEMS = [
-  { pack: 1, file: 'scene_01_prologue_festival.png', label: 'ISSUE 1 - MIDNIGHT SPLAT FESTIVAL PROLOGUE' },
-  { pack: 1, file: 'scene_02_dr_void_shatter.png', label: 'ISSUE 1 - DR. VOID SHATTERS THE PRISM CORE' },
-  { pack: 1, file: 'scene_03_aftermath_gameplay.png', label: 'ISSUE 1 - VOID-DRAINED FESTIVAL AFTERMATH' },
-  { pack: 1, file: 'scene_04_rooftop_vow.png', label: 'ISSUE 1 - CHIPEE OVERLOOK ROOFTOP VOW' },
-  { pack: 1, file: 'issue1_level1_story_scenes_2x.png', label: 'ISSUE 1 - STORY SCENES SHEET (ALL 4 BEATS)' },
-  { pack: 1, file: 'issue1_level1_sheets_2x.png', label: 'ISSUE 1 - SPRITE + TILESET AUDIT SHEET (16/16)' },
-  { pack: 2, file: 'scene_l2_01_tunnel_chase.png', label: 'ISSUE 2 - STORM-DRAIN SEWER TUNNEL CHASE' },
-  { pack: 2, file: 'scene_l2_02_reaper_boss.png', label: 'ISSUE 2 - THE DEEP END VS. GRIND REAPER' },
-  { pack: 2, file: 'scene_l2_03_midnight_restored.png', label: 'ISSUE 2 - MIDNIGHT CITY NEON RESTORED (1/8)' },
-  { pack: 2, file: 'issue2_level2_story_scenes_2x.png', label: 'ISSUE 2 - STORY SCENES SHEET (MIDNIGHT CITY)' },
-  { pack: 2, file: 'issue2_level2_sheets_2x.png', label: 'ISSUE 2 - REAPER + TILESET AUDIT SHEET (11/11)' },
+  { pack: 1, file: 'scene_01_prologue_festival.png', label: 'LEVEL 1 - MIDNIGHT SPLAT FESTIVAL PROLOGUE' },
+  { pack: 1, file: 'scene_02_dr_void_shatter.png', label: 'LEVEL 1 - DR. VOID SHATTERS THE PRISM CORE' },
+  { pack: 1, file: 'scene_03_aftermath_gameplay.png', label: 'LEVEL 1 - VOID-DRAINED FESTIVAL AFTERMATH' },
+  { pack: 1, file: 'scene_04_rooftop_vow.png', label: 'LEVEL 1 - CHIPEE OVERLOOK ROOFTOP VOW' },
+  { pack: 1, file: 'issue1_level1_story_scenes_2x.png', label: 'LEVEL 1 - STORY SCENES SHEET (ALL 4 BEATS)' },
+  { pack: 1, file: 'issue1_level1_sheets_2x.png', label: 'LEVEL 1 - SPRITE + TILESET AUDIT SHEET (16/16)' },
+  { pack: 2, file: 'scene_l2_01_tunnel_chase.png', label: 'LEVEL 2 - STORM-DRAIN SEWER TUNNEL CHASE' },
+  { pack: 2, file: 'scene_l2_02_reaper_boss.png', label: 'LEVEL 2 - THE DEEP END VS. GRIND REAPER' },
+  { pack: 2, file: 'scene_l2_03_midnight_restored.png', label: 'LEVEL 2 - MIDNIGHT CITY NEON RESTORED (1/8)' },
+  { pack: 2, file: 'issue2_level2_story_scenes_2x.png', label: 'LEVEL 2 - STORY SCENES SHEET (MIDNIGHT CITY)' },
+  { pack: 2, file: 'issue2_level2_sheets_2x.png', label: 'LEVEL 2 - REAPER + TILESET AUDIT SHEET (11/11)' },
+  { pack: 3, file: 'scene_l3_01_log_run_downhill.png', label: 'LEVEL 3 - THE LOG RUN DOWNHILL RUSH' },
+  { pack: 3, file: 'scene_l3_02_timber_terror_boss.png', label: 'LEVEL 3 - GREAT PINE VS. TIMBER TERROR' },
+  { pack: 3, file: 'scene_l3_03_camp_restored.png', label: 'LEVEL 3 - CAMP WEIRD RESTORED (2/8)' },
+  { pack: 3, file: 'issue3_level3_story_scenes_2x.png', label: 'LEVEL 3 - STORY SCENES SHEET (CAMP WEIRD)' },
+  { pack: 3, file: 'issue3_level3_sheets_2x.png', label: 'LEVEL 3 - TIMBER TERROR AUDIT SHEET (12/12)' },
 ];
 
-// Round AMOLED Issue Select: compact, centred layout inside the circular safe zone.
-const ROUND_ISSUE_CARDS = { x0: 112, w: 124, gap: 8, y0: 68, h: 48, rowGap: 4 };
+const ROUND_LEVEL_CARDS = { x0: 112, w: 124, gap: 8, y0: 68, h: 48, rowGap: 4 };
 
 /* --------------------------------------------------------------- UPDATE */
 function update() {
@@ -321,30 +433,36 @@ function update() {
     if (inp.hit('left')) { state.charIdx = (state.charIdx + ROSTER.length - 1) % ROSTER.length; sfx.ui(); }
     if (inp.hit('right')) { state.charIdx = (state.charIdx + 1) % ROSTER.length; sfx.ui(); }
     if (inp.hit('issues')) { state.scene = 'issues'; sfx.ui(); }
+    if (inp.hit('scores')) { sfx.ui(); openLeaderboard('title', 0); }
     if (inp.hit('gallery')) { state.galleryReturn = 'title'; state.scene = 'gallery'; sfx.ui(); }
     if (inp.hit('start') || inp.hit('ollie')) { sfx.ui(); startCampaign(state.issueIdx); }
     for (const c of clickQueue) {
-      if (c.y >= 152 && c.y <= 226) {
+      if (c.y >= 150 && c.y <= 224) {
         if (c.x < 185) state.charIdx = 0;
         else if (c.x < 295) state.charIdx = 1;
         else state.charIdx = 2;
         sfx.ui();
       } else if (roundMode) {
-        if (c.x >= 150 && c.x <= 330) {
-          if (c.y >= 236 && c.y < 254) { sfx.ui(); startCampaign(state.issueIdx); }
-          else if (c.y >= 254 && c.y < 272) { sfx.ui(); state.scene = 'issues'; }
-          else if (c.y >= 272 && c.y <= 290) { sfx.ui(); state.galleryReturn = 'title'; state.scene = 'gallery'; }
+        if (c.y >= 234 && c.y < 252 && c.x >= 144 && c.x <= 336) { sfx.ui(); startCampaign(state.issueIdx); }
+        else if (c.y >= 252 && c.y < 270) {
+          if (c.x >= 144 && c.x <= 238) { sfx.ui(); state.scene = 'issues'; }
+          else if (c.x >= 242 && c.x <= 336) { sfx.ui(); openLeaderboard('title', 0); }
+        } else if (c.y >= 270 && c.y <= 288 && c.x >= 164 && c.x <= 316) {
+          sfx.ui(); state.galleryReturn = 'title'; state.scene = 'gallery';
         }
-      } else if (c.y >= 246 && c.y <= 284) {
-        if (c.x < 210) { sfx.ui(); startCampaign(state.issueIdx); }
-        else if (c.x < 350) { sfx.ui(); state.scene = 'issues'; }
+      } else if (c.y >= 250 && c.y <= 282) {
+        if (c.x < 156) { sfx.ui(); startCampaign(state.issueIdx); }
+        else if (c.x < 256) { sfx.ui(); state.scene = 'issues'; }
+        else if (c.x < 356) { sfx.ui(); openLeaderboard('title', 0); }
         else { sfx.ui(); state.galleryReturn = 'title'; state.scene = 'gallery'; }
       }
     }
   } else if (state.scene === 'issues') {
     if (inp.hit('pause') || inp.hit('select')) { state.scene = 'title'; sfx.ui(); }
+    if (inp.hit('scores')) { sfx.ui(); openLeaderboard('issues', state.issueIdx + 1); }
     if (inp.hit('gallery')) { state.galleryReturn = 'issues'; state.scene = 'gallery'; sfx.ui(); }
-    if (inp.hit('up') || inp.hit('down')) { state.issueIdx = state.issueIdx === 0 ? 1 : 0; sfx.ui(); }
+    if (inp.hit('up')) { state.issueIdx = (state.issueIdx + PLAYABLE_LEVEL_COUNT - 1) % PLAYABLE_LEVEL_COUNT; sfx.ui(); }
+    if (inp.hit('down')) { state.issueIdx = (state.issueIdx + 1) % PLAYABLE_LEVEL_COUNT; sfx.ui(); }
     if (inp.hit('left')) { state.stageIdx = (state.stageIdx + 3) % 4; sfx.ui(); }
     if (inp.hit('right')) { state.stageIdx = (state.stageIdx + 1) % 4; sfx.ui(); }
     if (inp.hit('digit1')) { state.lives = 3; startStage(0, false, state.issueIdx); }
@@ -354,13 +472,12 @@ function update() {
     if (inp.hit('start') || inp.hit('ollie')) { state.lives = 3; startStage(state.stageIdx, false, state.issueIdx); }
     for (const c of clickQueue) {
       if (roundMode) {
-        // Issue 001 / 002 toggle pills at y=46..63
         if (c.y >= 44 && c.y <= 64) {
-          if (c.x >= 126 && c.x <= 238) { state.issueIdx = 0; sfx.ui(); }
-          else if (c.x >= 242 && c.x <= 354) { state.issueIdx = 1; sfx.ui(); }
+          const idx = Math.floor((c.x - 122) / 80);
+          if (idx >= 0 && idx < PLAYABLE_LEVEL_COUNT) { state.issueIdx = idx; sfx.ui(); }
           continue;
         }
-        const G = ROUND_ISSUE_CARDS;
+        const G = ROUND_LEVEL_CARDS;
         for (let i = 0; i < 4; i++) {
           const sx = G.x0 + (i % 2) * (G.w + G.gap), sy = G.y0 + Math.floor(i / 2) * (G.h + G.rowGap);
           if (c.x >= sx && c.x <= sx + G.w && c.y >= sy && c.y <= sy + G.h) {
@@ -368,19 +485,25 @@ function update() {
           }
         }
       } else {
-        // Landscape Issue 001 / 002 tabs at y=40..64
         if (c.y >= 38 && c.y <= 65) {
-          if (c.x >= 14 && c.x <= 236) { state.issueIdx = 0; sfx.ui(); }
-          else if (c.x >= 244 && c.x <= 466) { state.issueIdx = 1; sfx.ui(); }
-        } else if (c.y >= 88 && c.y <= 162) {
+          const idx = Math.floor((c.x - 14) / 152);
+          if (idx >= 0 && idx < PLAYABLE_LEVEL_COUNT) { state.issueIdx = idx; sfx.ui(); }
+        } else if (c.y >= 88 && c.y <= 166) {
           const idx = Math.floor((c.x - 16) / 112);
           if (idx >= 0 && idx < 4) { sfx.ui(); state.lives = 3; startStage(idx, false, state.issueIdx); }
-        } else if (c.y >= 286) {
-          if (c.x < 240) { sfx.ui(); state.scene = 'title'; }
+        } else if (c.y >= 282) {
+          if (c.x < 160) { sfx.ui(); state.scene = 'title'; }
+          else if (c.x < 320) { sfx.ui(); openLeaderboard('issues', state.issueIdx + 1); }
           else { sfx.ui(); state.galleryReturn = 'issues'; state.scene = 'gallery'; }
         }
       }
     }
+  } else if (state.scene === 'leaderboard') {
+    updateLeaderboardScreen(state.lbState, inp, clickQueue, () => {
+      state.scene = state.lbState.returnScene || 'title';
+    });
+  } else if (state.scene === 'initials') {
+    if (activeInitials) activeInitials.update(inp, clickQueue);
   } else if (state.scene === 'gallery') {
     const count = GALLERY_ITEMS.length;
     if (inp.hit('left')) { state.galleryIdx = (state.galleryIdx + count - 1) % count; sfx.ui(); }
@@ -388,23 +511,25 @@ function update() {
     if (inp.hit('pause') || inp.hit('select') || inp.hit('start')) { state.scene = state.galleryReturn === 'title' ? 'title' : 'issues'; sfx.ui(); }
     if (clickQueue.length) { state.galleryIdx = (state.galleryIdx + 1) % count; sfx.ui(); }
   } else if (state.scene === 'cutscene') {
-    if (activeCutscene) activeCutscene.update(inp);
-    if (clickQueue.length && activeCutscene) { pressed.start = true; activeCutscene.update(inp); }
+    if (activeCutscene) activeCutscene.update(inp, clickQueue);
   } else if (state.scene === 'play') {
-    if (inp.hit('pause')) { sfx.grindStop(); state.scene = 'pause'; sfx.ui(); return; }
+    if (inp.hit('pause')) { sfx.grindStop(); cgGameplayStop(); state.scene = 'pause'; sfx.ui(); return; }
     if (inp.hit('restart')) { startStage(state.stageIdx, false, state.issueIdx); return; }
-    if (inp.hit('issues')) { sfx.grindStop(); state.scene = 'issues'; sfx.ui(); return; }
+    if (inp.hit('issues')) { sfx.grindStop(); cgGameplayStop(); state.scene = 'issues'; sfx.ui(); return; }
     if (activeMode) activeMode.update(inp, addScore, addToken);
   } else if (state.scene === 'pause') {
-    if (inp.hit('pause') || inp.hit('start') || inp.hit('ollie')) { state.scene = 'play'; sfx.ui(); }
+    if (inp.hit('pause') || inp.hit('start')) { state.scene = 'play'; cgGameplayStart(); sfx.ui(); }
     if (inp.hit('restart')) { startStage(state.stageIdx, false, state.issueIdx); }
     if (inp.hit('issues') || inp.hit('select')) { state.scene = 'issues'; sfx.ui(); }
+    if (inp.hit('scores')) { sfx.ui(); openLeaderboard('pause', state.issueIdx + 1); }
   } else if (state.scene === 'gameover') {
     if (inp.hit('start') || inp.hit('ollie')) { state.lives = 3; startStage(state.stageIdx, false, state.issueIdx); }
     if (inp.hit('issues') || inp.hit('select')) { state.scene = 'issues'; sfx.ui(); }
+    if (inp.hit('scores')) { sfx.ui(); openLeaderboard('gameover', state.issueIdx + 1); }
   } else if (state.scene === 'complete') {
+    if (inp.hit('scores')) { sfx.ui(); openLeaderboard('complete', state.issueIdx + 1); return; }
     if (inp.hit('start') || inp.hit('ollie') || inp.hit('issues')) {
-      if (state.issueIdx === 0) state.issueIdx = 1;
+      if (state.issueIdx < PLAYABLE_LEVEL_COUNT - 1) state.issueIdx++;
       state.scene = 'issues';
       sfx.ui();
     }
@@ -429,23 +554,23 @@ function drawTitle() {
     drawTextShadow(ctx, 'SK8 SPL@', 190, 26, PAL.lime, 2);
   }
 
-  const subTxt = roundMode ? 'ISSUES 001 + 002 PLAYABLE' : 'ISSUES 001 + 002 - PRISM CORE + GRIND REAPER';
+  const subTxt = roundMode ? 'LEVELS 1-3 PLAYABLE' : 'LEVELS 1-3 - PRISM CORE + REAPER + TIMBER';
   drawTextShadow(ctx, subTxt, Math.round(W / 2), 86, PAL.cyan, '#07060d', 1, 'center');
   ctx.fillStyle = 'rgba(7,6,13,0.88)';
   ctx.fillRect(140, 102, 200, 18);
   ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
   ctx.strokeRect(140, 102, 200, 18);
-  drawTextShadow(ctx, `PRISM FRAGMENT LEDGER: ${state.fragments} / 8`, Math.round(W / 2), 107, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'PRISM FRAGMENT LEDGER: ' + state.fragments + ' / 8', Math.round(W / 2), 107, PAL.yellow, '#07060d', 1, 'center');
 
   I1.drawPrismCore(ctx, state.tick * 0.14, 52, 134, 1);
-  if (I2) I2.drawReaper(ctx, 'idle', state.tick * 0.12, W - 50, 146, true, 1);
-  else I1.drawDrVoid(ctx, 'cape_idle', state.tick * 0.1, W - 50, 140, true, 1);
+  if (I3) I3.drawTimberTerror(ctx, 'idle', state.tick * 0.1, W - 52, 152, false, 0.72);
+  else if (I2) I2.drawReaper(ctx, 'idle', state.tick * 0.12, W - 50, 146, true, 1);
 
-  drawTextShadow(ctx, 'SELECT SKATER (LEFT / RIGHT)', Math.round(W / 2), 136, PAL.white, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'SELECT SKATER (LEFT / RIGHT)', Math.round(W / 2), 134, PAL.white, '#07060d', 1, 'center');
   ROSTER.forEach((ch, idx) => {
     const cw = roundMode ? 88 : 106;
-    const bx = roundMode ? 104 + idx * 94 : 66 + idx * 124, by = 152;
-    const chh = roundMode ? 66 : 74;
+    const bx = roundMode ? 104 + idx * 94 : 66 + idx * 124, by = 150;
+    const chh = roundMode ? 64 : 74;
     const sel = idx === state.charIdx;
     ctx.fillStyle = sel ? 'rgba(34,20,66,0.95)' : 'rgba(12,8,24,0.82)';
     ctx.fillRect(bx, by, cw, chh);
@@ -454,10 +579,10 @@ function drawTitle() {
     ctx.strokeRect(bx, by, cw, chh);
     const sh = ART.sheets[ch.id];
     drawFrame(ctx, sh, sel ? 'skate' : 'idle', bx + Math.round(cw / 2) - 24, by + 4, false, state.tick / 8);
-    drawTextShadow(ctx, ch.name, bx + Math.round((cw - textWidth(ch.name)) / 2), by + (roundMode ? 54 : 56), sel ? ch.accent : PAL.white, 1);
+    drawTextShadow(ctx, ch.name, bx + Math.round((cw - textWidth(ch.name)) / 2), by + (roundMode ? 52 : 56), sel ? ch.accent : PAL.white, 1);
   });
   const activeCh = currentChar();
-  drawTextShadow(ctx, activeCh.role, Math.round((W - textWidth(activeCh.role)) / 2), roundMode ? 223 : 234, activeCh.accent, 1);
+  drawTextShadow(ctx, activeCh.role, Math.round((W - textWidth(activeCh.role)) / 2), roundMode ? 220 : 232, activeCh.accent, 1);
 
   const drawBtn = (x, y, w, label, color) => {
     ctx.fillStyle = 'rgba(7,6,13,0.92)';
@@ -467,48 +592,50 @@ function drawTitle() {
     drawTextShadow(ctx, label, x + Math.round((w - textWidth(label)) / 2), y + 9, color, 1);
   };
   if (roundMode) {
-    const rb = (y, label, color) => {
+    const rb = (x, y, w, label, color) => {
       ctx.fillStyle = 'rgba(7,6,13,0.92)';
-      ctx.fillRect(150, y, 180, 16);
+      ctx.fillRect(x, y, w, 16);
       ctx.strokeStyle = color; ctx.lineWidth = 2;
-      ctx.strokeRect(150, y, 180, 16);
-      drawTextShadow(ctx, label, Math.round(W / 2), y + 5, color, '#07060d', 1, 'center');
+      ctx.strokeRect(x, y, w, 16);
+      drawTextShadow(ctx, label, x + Math.round(w / 2), y + 5, color, '#07060d', 1, 'center');
     };
-    rb(236, `ENTER: PLAY ISSUE ${state.issueIdx + 1}`, PAL.lime);
-    rb(254, 'L: ISSUE + STAGE SELECT', PAL.cyan);
-    rb(272, 'G: ART PACK', PAL.magenta);
-    drawTextShadow(ctx, `V: ROUND - M: ${isMuted() ? 'MUTED' : 'AUDIO ON'}`, Math.round(W / 2), 293, '#8f7fd0', '#07060d', 1, 'center');
+    rb(144, 234, 192, 'ENTER: PLAY LEVEL ' + (state.issueIdx + 1), PAL.lime);
+    rb(144, 253, 92, 'L: LEVELS', PAL.cyan);
+    rb(244, 253, 92, 'H: SCORES', PAL.yellow);
+    rb(164, 272, 152, 'G: ART PACK', PAL.magenta);
+    drawTextShadow(ctx, 'V: ROUND - M: ' + (isMuted() ? 'MUTED' : 'AUDIO ON'), Math.round(W / 2), 293, '#8f7fd0', '#07060d', 1, 'center');
     return;
   }
-  drawBtn(26, 254, 172, `ENTER: PLAY ISSUE ${state.issueIdx + 1}`, PAL.lime);
-  drawBtn(208, 254, 134, 'L: ISSUE SELECT', PAL.cyan);
-  drawBtn(352, 254, 102, 'G: ART PACK', PAL.magenta);
+  drawBtn(18, 252, 134, 'ENTER: PLAY L' + (state.issueIdx + 1), PAL.lime);
+  drawBtn(158, 252, 94, 'L: LEVELS', PAL.cyan);
+  drawBtn(258, 252, 94, 'H: SCORES', PAL.yellow);
+  drawBtn(358, 252, 104, 'G: ART PACK', PAL.magenta);
 
-  const totalLoaded = I1.loadedCount + (I2 ? I2.loadedCount : 0);
-  const totalCount = I1.totalCount + (I2 ? I2.totalCount : 0);
-  drawTextShadow(ctx, `${totalLoaded}/${totalCount} ASSETS LOADED - V: ROUND MODE - M: ${isMuted() ? 'MUTED' : 'AUDIO ON'}`, Math.round(W / 2), 294, '#8f7fd0', '#07060d', 1, 'center');
+  const totalLoaded = I1.loadedCount + (I2 ? I2.loadedCount : 0) + (I3 ? I3.loadedCount : 0);
+  const totalCount = I1.totalCount + (I2 ? I2.totalCount : 0) + (I3 ? I3.totalCount : 0);
+  drawTextShadow(ctx, totalLoaded + '/' + totalCount + ' ASSETS LOADED - V: ROUND MODE - M: ' + (isMuted() ? 'MUTED' : 'AUDIO ON'), Math.round(W / 2), 292, '#8f7fd0', '#07060d', 1, 'center');
 }
 
-function drawRoundIssues() {
+function drawRoundLevels() {
   const cx = Math.round(W / 2);
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
-  drawTextShadow(ctx, `ISSUE SELECT - FRAG ${state.fragments}/8`, cx, 32, PAL.lime, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'LEVEL SELECT - FRAG ' + state.fragments + '/8', cx, 32, PAL.lime, '#07060d', 1, 'center');
 
-  // Clickable Issue 001 / Issue 002 pills (inside x 134..346)
-  [0, 1].forEach((idx) => {
+  // Clickable LVL 1 / LVL 2 / LVL 3 pills (inside x 122..358)
+  [0, 1, 2].forEach((idx) => {
     const iss = CAMPAIGN_ISSUES[idx];
     const sel = state.issueIdx === idx;
-    const px = idx === 0 ? 134 : 244;
+    const px = 122 + idx * 80;
     ctx.fillStyle = sel ? '#2a1a4e' : '#0e0a1a';
-    ctx.fillRect(px, 46, 102, 16);
+    ctx.fillRect(px, 46, 76, 16);
     ctx.strokeStyle = sel ? iss.accent : '#3a2a66';
     ctx.lineWidth = sel ? 2 : 1;
-    ctx.strokeRect(px, 46, 102, 16);
-    drawTextShadow(ctx, iss.code, px + 51, 51, sel ? iss.accent : '#9e8fd8', '#07060d', 1, 'center');
+    ctx.strokeRect(px, 46, 76, 16);
+    drawTextShadow(ctx, iss.shortCode, px + 38, 51, sel ? iss.accent : '#9e8fd8', '#07060d', 1, 'center');
   });
 
-  const G = ROUND_ISSUE_CARDS;
+  const G = ROUND_LEVEL_CARDS;
   const iss = currentIssue();
   iss.stages.forEach((st, i) => {
     const sx = G.x0 + (i % 2) * (G.w + G.gap);
@@ -521,99 +648,100 @@ function drawRoundIssues() {
     ctx.strokeRect(sx, sy, G.w, G.h);
     const mx = sx + Math.round(G.w / 2);
     const shortMode = st.mode.replace('MODE_', '').replace(/_/g, ' ');
-    drawTextShadow(ctx, `${st.id}  KEY ${i + 1}`, mx, sy + 5, sel ? PAL.yellow : PAL.white, '#07060d', 1, 'center');
+    drawTextShadow(ctx, st.id + '  KEY ' + (i + 1), mx, sy + 5, sel ? PAL.yellow : PAL.white, '#07060d', 1, 'center');
     drawTextShadow(ctx, shortMode, mx, sy + 19, st.drained ? PAL.magenta : PAL.cyan, '#07060d', 1, 'center');
     drawTextShadow(ctx, st.shortLabel, mx, sy + 33, PAL.white, '#07060d', 1, 'center');
   });
 
-  // Issues 003-004: narrow centred Coming Next rows
-  const rw = 226, rx = cx - Math.round(rw / 2);
-  CAMPAIGN_ISSUES.slice(2).forEach((up, i) => {
-    const iy = 178 + i * 22;
-    ctx.fillStyle = '#0e0a1a';
-    ctx.fillRect(rx, iy, rw, 19);
-    ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
-    ctx.strokeRect(rx, iy, rw, 19);
-    const short = up.title.split(' - ').pop();
-    drawTextShadow(ctx, `${up.code.replace('ISSUE ', '')} ${short}`, rx + 6, iy + 6, up.accent, 1);
-    drawTextShadow(ctx, 'COMING NEXT', rx + rw - 6 - textWidth('COMING NEXT'), iy + 6, '#7a6aa0', 1);
-  });
+  // Best score & Level 4 Coming Next
+  const best = getBestScore(state.issueIdx);
+  drawTextShadow(ctx, iss.code + ' BEST: ' + String(best).padStart(6, '0'), cx, 174, PAL.yellow, '#07060d', 1, 'center');
 
-  drawTextShadow(ctx, 'UP/DN: ISSUE - 1-4: STAGE', cx, 232, PAL.yellow, '#07060d', 1, 'center');
-  drawTextShadow(ctx, 'ENTER: PLAY - G: ART - ESC: TITLE', cx, 246, PAL.cyan, '#07060d', 1, 'center');
+  const up = CAMPAIGN_ISSUES[3];
+  const rw = 226, rx = cx - Math.round(rw / 2), iy = 190;
+  ctx.fillStyle = '#0e0a1a';
+  ctx.fillRect(rx, iy, rw, 22);
+  ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
+  ctx.strokeRect(rx, iy, rw, 22);
+  drawTextShadow(ctx, 'L4 CAPTAIN GLITCH', rx + 6, iy + 7, up.accent, 1);
+  drawTextShadow(ctx, 'COMING NEXT', rx + rw - 6 - textWidth('COMING NEXT'), iy + 7, '#7a6aa0', 1);
+
+  drawTextShadow(ctx, 'UP/DN: LEVEL - 1-4: STAGE', cx, 226, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'H: SCORES - G: ART - ESC: TITLE', cx, 240, PAL.cyan, '#07060d', 1, 'center');
 }
 
 function drawIssues() {
-  if (roundMode) { drawRoundIssues(); return; }
+  if (roundMode) { drawRoundLevels(); return; }
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
-  drawTextShadow(ctx, 'SK8 SPL@ - CAMPAIGN ISSUE SELECT', Math.round(W / 2), 10, PAL.lime, '#07060d', 1, 'center');
-  drawTextShadow(ctx, `FRAGMENT LEDGER: ${state.fragments} / 8`, Math.round(W / 2), 23, PAL.yellow, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'SK8 SPL@ - CAMPAIGN LEVEL SELECT', Math.round(W / 2), 10, PAL.lime, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'FRAGMENT LEDGER: ' + state.fragments + ' / 8', Math.round(W / 2), 23, PAL.yellow, '#07060d', 1, 'center');
 
-  // Issue 001 & Issue 002 Selectable Tabs
-  [0, 1].forEach((idx) => {
+  // Level 1, Level 2, Level 3 Selectable Tabs
+  const tabShort = ['PRISM CORE', 'REAPER', 'TIMBER'];
+  [0, 1, 2].forEach((idx) => {
     const iss = CAMPAIGN_ISSUES[idx];
     const sel = state.issueIdx === idx;
-    const tx = idx === 0 ? 14 : 246;
+    const tx = 14 + idx * 152;
     ctx.fillStyle = sel ? '#241545' : '#0e0a1a';
-    ctx.fillRect(tx, 39, 220, 24);
+    ctx.fillRect(tx, 39, 146, 24);
     ctx.strokeStyle = sel ? iss.accent : '#3a2a66';
     ctx.lineWidth = sel ? 2 : 1;
-    ctx.strokeRect(tx, 39, 220, 24);
-    drawTextShadow(ctx, `${iss.code}: ${idx === 0 ? 'PRISM CORE' : 'GRIND REAPER'}`, tx + 10, 47, sel ? iss.accent : '#9e8fd8', 1);
-    drawTextShadow(ctx, idx === 0 ? '0/8' : '1/8', tx + 190, 47, PAL.yellow, 1);
+    ctx.strokeRect(tx, 39, 146, 24);
+    drawTextShadow(ctx, iss.shortCode + ': ' + tabShort[idx], tx + 7, 47, sel ? iss.accent : '#9e8fd8', 1);
   });
 
-  // Active Playable Issue Card (4 direct stage jumps!)
+  // Active Playable Level Card
   const iss = currentIssue();
+  const best = getBestScore(state.issueIdx);
   ctx.fillStyle = '#140e2a';
-  ctx.fillRect(14, 70, W - 28, 102);
+  ctx.fillRect(14, 70, W - 28, 108);
   ctx.strokeStyle = iss.accent; ctx.lineWidth = 2;
-  ctx.strokeRect(14, 70, W - 28, 102);
-  drawTextShadow(ctx, `${iss.code}: ${iss.title}`, 24, 78, iss.accent, 1);
-  drawTextShadow(ctx, iss.fragmentLabel, W - 24 - textWidth(iss.fragmentLabel), 78, PAL.yellow, 1);
+  ctx.strokeRect(14, 70, W - 28, 108);
+  drawTextShadow(ctx, iss.code + ': ' + iss.title, 22, 78, iss.accent, 1);
+  const rightMeta = 'BEST:' + String(best).padStart(6, '0') + '  ' + iss.fragmentLabel;
+  drawTextShadow(ctx, rightMeta, W - 22 - textWidth(rightMeta), 78, PAL.yellow, 1);
 
   iss.stages.forEach((st, i) => {
-    const sx = 22 + i * 110, sy = 94;
+    const sx = 22 + i * 110, sy = 96;
     const sel = i === state.stageIdx;
     ctx.fillStyle = sel ? '#2a1a4e' : '#0d091c';
-    ctx.fillRect(sx, sy, 104, 68);
+    ctx.fillRect(sx, sy, 104, 72);
     ctx.strokeStyle = sel ? PAL.yellow : (st.drained ? PAL.magenta : PAL.cyan);
     ctx.lineWidth = sel ? 2 : 1;
-    ctx.strokeRect(sx, sy, 104, 68);
+    ctx.strokeRect(sx, sy, 104, 72);
     drawTextShadow(ctx, st.id, sx + 8, sy + 8, sel ? PAL.yellow : PAL.white, 1);
     const shortMode = st.mode.replace('MODE_', '').replace(/_/g, ' ');
-    drawTextShadow(ctx, shortMode, sx + 8, sy + 22, st.drained ? PAL.magenta : PAL.cyan, 1);
-    drawTextShadow(ctx, st.shortLabel, sx + 8, sy + 38, PAL.white, 1);
-    drawTextShadow(ctx, `KEY ${i + 1}`, sx + 8, sy + 54, PAL.lime, 1);
+    drawTextShadow(ctx, shortMode, sx + 8, sy + 24, st.drained ? PAL.magenta : PAL.cyan, 1);
+    drawTextShadow(ctx, st.shortLabel, sx + 8, sy + 40, PAL.white, 1);
+    drawTextShadow(ctx, 'KEY ' + (i + 1), sx + 8, sy + 56, PAL.lime, 1);
   });
 
-  // Issues 003, 004 - Coming Next Roadmap Cards
-  CAMPAIGN_ISSUES.slice(2).forEach((up, i) => {
-    const iy = 184 + i * 42;
-    ctx.fillStyle = '#0e0a1a';
-    ctx.fillRect(14, iy, W - 28, 34);
-    ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
-    ctx.strokeRect(14, iy, W - 28, 34);
-    drawTextShadow(ctx, `${up.code}: ${up.title}`, 24, iy + 7, up.accent, 1);
-    drawTextShadow(ctx, `${up.world} - ${up.fragmentLabel}`, 24, iy + 20, '#8f7fd0', 1);
-    drawTextShadow(ctx, 'COMING NEXT', W - 102, iy + 13, '#7a6aa0', 1);
-  });
+  // Level 4 — Coming Next Roadmap Card
+  const up = CAMPAIGN_ISSUES[3];
+  const iy = 194;
+  ctx.fillStyle = '#0e0a1a';
+  ctx.fillRect(14, iy, W - 28, 46);
+  ctx.strokeStyle = '#3a2a66'; ctx.lineWidth = 1;
+  ctx.strokeRect(14, iy, W - 28, 46);
+  drawTextShadow(ctx, up.code + ': ' + up.title, 24, iy + 9, up.accent, 1);
+  drawTextShadow(ctx, up.world + ' - ' + up.fragmentLabel, 24, iy + 25, '#8f7fd0', 1);
+  drawTextShadow(ctx, 'COMING NEXT', W - 102, iy + 18, '#7a6aa0', 1);
 
-  drawTextShadow(ctx, 'UP/DN: ISSUE - 1-4/CLICK: STAGE - G: GALLERY - ESC: TITLE', Math.round(W / 2), 294, PAL.cyan, '#07060d', 1, 'center');
+  drawTextShadow(ctx, 'UP/DN: LEVEL - 1-4: STAGE - H: SCORES - G: ART - ESC: TITLE', Math.round(W / 2), 292, PAL.cyan, '#07060d', 1, 'center');
 }
 
 function drawGallery() {
   ctx.fillStyle = PAL.void;
   ctx.fillRect(0, 0, W, H);
   const cur = GALLERY_ITEMS[state.galleryIdx % GALLERY_ITEMS.length];
-  const img = cur.pack === 2 ? (I2 && I2.images[cur.file]) : I1.images[cur.file];
+  const img = cur.pack === 3 ? (I3 && I3.images[cur.file]) : (cur.pack === 2 ? (I2 && I2.images[cur.file]) : I1.images[cur.file]);
   if (img) {
     const scale = Math.min((W - 24) / img.width, (H - 58) / img.height);
     const dw = Math.round(img.width * scale), dh = Math.round(img.height * scale);
     ctx.drawImage(img, Math.round((W - dw) / 2), Math.round(28 + (H - 58 - dh) / 2), dw, dh);
   }
-  drawTextShadow(ctx, `(${state.galleryIdx + 1}/${GALLERY_ITEMS.length}) ${cur.label}`, 14, 10, PAL.lime, 1);
+  drawTextShadow(ctx, '(' + (state.galleryIdx + 1) + '/' + GALLERY_ITEMS.length + ') ' + cur.label, 14, 10, PAL.lime, 1);
   drawTextShadow(ctx, 'LEFT/RIGHT/CLICK: NEXT - ENTER/ESC: BACK', Math.round(W / 2), H - 18, PAL.yellow, '#07060d', 1, 'center');
 }
 
@@ -627,55 +755,57 @@ function drawRoundHUD() {
   ctx.fillRect(132, 78, 216, 1);
 
   I1.drawPortrait(ctx, ch.portraitIdx, 138, 39, 1);
-  drawTextShadow(ctx, `SCORE ${String(state.score).padStart(6, '0')}`, 168, 40, PAL.white, 1);
-  drawTextShadow(ctx, `LIVES ${state.lives}`, 168, 52, PAL.lime, 1);
-  drawTextShadow(ctx, `STAGE ${st.id}`, 262, 40, st.drained ? PAL.magenta : PAL.cyan, 1);
+  drawTextShadow(ctx, 'SCORE ' + String(state.score).padStart(6, '0'), 168, 40, PAL.white, 1);
+  drawTextShadow(ctx, 'LIVES ' + state.lives, 168, 52, PAL.lime, 1);
+  drawTextShadow(ctx, 'STAGE ' + st.id, 262, 40, st.drained ? PAL.magenta : PAL.cyan, 1);
   drawTextShadow(ctx, modeLabel, 262, 52, PAL.yellow, 1);
 
-  const fragTxt = `FRAG ${state.fragments}/8`;
+  const fragTxt = 'FRAG ' + state.fragments + '/8';
   const fw = textWidth(fragTxt) + 10;
   I1.drawFragment(ctx, 2, Math.round(W / 2 - fw / 2), 68, 1);
   drawTextShadow(ctx, fragTxt, Math.round(W / 2 - fw / 2) + 10, 68, PAL.magenta, 1);
 
   const combo = activeMode && activeMode.getCombo ? activeMode.getCombo() : 1;
-  if (combo > 1) drawTextShadow(ctx, `x${combo}`, 318, 68, PAL.yellow, 1);
+  if (combo > 1) drawTextShadow(ctx, 'x' + combo, 318, 68, PAL.yellow, 1);
 }
 
 function drawHUD() {
   if (roundMode) { drawRoundHUD(); return; }
   const st = currentStageMeta();
   const ch = currentChar();
+  const best = Math.max(state.score, getBestScore(state.issueIdx));
   ctx.fillStyle = 'rgba(7,6,13,0.82)';
   ctx.fillRect(0, 0, W, 28);
   ctx.fillStyle = st.drained ? PAL.magenta : PAL.lime;
   ctx.fillRect(0, 27, W, 1);
 
   I1.drawPortrait(ctx, ch.portraitIdx, 6, 2, 1);
-  drawTextShadow(ctx, `SCORE ${String(state.score).padStart(6, '0')}`, 36, 6, PAL.white, 1);
-  drawTextShadow(ctx, `LIVES ${state.lives}`, 36, 17, PAL.lime, 1);
+  drawTextShadow(ctx, 'SCORE ' + String(state.score).padStart(6, '0'), 36, 5, PAL.white, 1);
+  drawTextShadow(ctx, 'BEST  ' + String(best).padStart(6, '0'), 36, 17, PAL.yellow, 1);
 
-  drawTextShadow(ctx, `STAGE ${st.id}`, 178, 6, st.drained ? PAL.magenta : PAL.cyan, 1);
-  drawTextShadow(ctx, st.mode.replace('MODE_', '').replace(/_/g, ' '), 178, 17, PAL.yellow, 1);
+  drawTextShadow(ctx, 'STAGE ' + st.id + '  LIVES ' + state.lives, 160, 5, st.drained ? PAL.magenta : PAL.cyan, 1);
+  drawTextShadow(ctx, st.mode.replace('MODE_', '').replace(/_/g, ' '), 160, 17, PAL.lime, 1);
 
   const combo = activeMode && activeMode.getCombo ? activeMode.getCombo() : 1;
   if (combo > 1) {
-    drawTextShadow(ctx, `COMBO x${combo}`, 288, 10, PAL.yellow, 1);
+    drawTextShadow(ctx, 'x' + combo, 332, 10, PAL.yellow, 1);
   }
 
   I1.drawFragment(ctx, 2, 382, 14, 1);
-  drawTextShadow(ctx, `FRAG ${state.fragments}/8`, 392, 10, PAL.magenta, 1);
+  drawTextShadow(ctx, 'FRAG ' + state.fragments + '/8', 392, 10, PAL.magenta, 1);
 }
 
-function drawOverlay(title, line1, line2, color = PAL.yellow) {
+function drawOverlay(title, line1, line2, color = PAL.yellow, line3 = '') {
   ctx.fillStyle = 'rgba(7,6,13,0.78)';
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#140e2a';
-  ctx.fillRect(74, 96, W - 148, 118);
+  ctx.fillRect(68, 92, W - 136, 126);
   ctx.strokeStyle = color; ctx.lineWidth = 2;
-  ctx.strokeRect(74, 96, W - 148, 118);
-  drawTextShadow(ctx, title, Math.round(W / 2), 114, color, '#07060d', 2, 'center');
-  drawTextShadow(ctx, line1, Math.round((W - textWidth(line1)) / 2), 152, PAL.white, 1);
-  drawTextShadow(ctx, line2, Math.round((W - textWidth(line2)) / 2), 174, PAL.cyan, 1);
+  ctx.strokeRect(68, 92, W - 136, 126);
+  drawTextShadow(ctx, title, Math.round(W / 2), 108, color, '#07060d', 2, 'center');
+  drawTextShadow(ctx, line1, Math.round((W - textWidth(line1)) / 2), 146, PAL.white, 1);
+  drawTextShadow(ctx, line2, Math.round((W - textWidth(line2)) / 2), 168, PAL.cyan, 1);
+  if (line3) drawTextShadow(ctx, line3, Math.round((W - textWidth(line3)) / 2), 190, PAL.yellow, 1);
 }
 
 function present() {
@@ -699,47 +829,30 @@ function present() {
 function render() {
   if (state.scene === 'title') drawTitle();
   else if (state.scene === 'issues') drawIssues();
-  else if (state.scene === 'gallery') drawGallery();
-  else if (state.scene === 'cutscene') { if (activeCutscene) activeCutscene.draw(ctx, I1, I2); }
+  else if (state.scene === 'leaderboard') drawLeaderboardScreen(ctx, state.lbState, state.tick);
+  else if (state.scene === 'initials') {
+    if (activeMode) activeMode.draw(ctx, ART, I1, I2, I3);
+    if (activeInitials) activeInitials.draw(ctx);
+  } else if (state.scene === 'gallery') drawGallery();
+  else if (state.scene === 'cutscene') { if (activeCutscene) activeCutscene.draw(ctx, I1, I2, I3); }
   else if (state.scene === 'play' || state.scene === 'pause' || state.scene === 'gameover') {
-    if (activeMode) activeMode.draw(ctx, ART, I1, I2);
+    if (activeMode) activeMode.draw(ctx, ART, I1, I2, I3);
     drawHUD();
-    if (state.scene === 'pause') drawOverlay('PAUSED', 'ENTER: RESUME - R: RESTART STAGE', 'L: ISSUE + STAGE SELECT', PAL.cyan);
-    if (state.scene === 'gameover') drawOverlay('WIPEOUT!', `FINAL SCORE: ${state.score}`, 'ENTER: RETRY STAGE - L: STAGE SELECT', PAL.magenta);
+    if (state.scene === 'pause') drawOverlay('PAUSED', 'ENTER: RESUME - R: RESTART STAGE', 'L: LEVEL SELECT - H: HIGH SCORES', PAL.cyan);
+    if (state.scene === 'gameover') drawOverlay('WIPEOUT!', 'FINAL SCORE: ' + state.score, 'ENTER: RETRY STAGE - L: LEVEL SELECT', PAL.magenta, 'H: HIGH SCORE LEADERBOARD');
   } else if (state.scene === 'complete') {
-    if (state.issueIdx === 1) {
+    if (state.issueIdx === 2) {
+      const sc = I3 && I3.images['scene_l3_03_camp_restored.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      drawOverlay('LEVEL 3 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'NEXT UP: LEVEL 4 - CAPTAIN GLITCH', PAL.orange, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
+    } else if (state.issueIdx === 1) {
       const sc = I2 && I2.images['scene_l2_03_midnight_restored.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
-      drawOverlay('ISSUE 002 CLEAR!', `SCORE: ${state.score} - FRAGMENTS: ${state.fragments} / 8`, 'NEXT UP: ISSUE 003 - TIMBER TERROR', PAL.magenta);
-      if (roundMode) {
-        ctx.fillStyle = '#07060d';
-        ctx.fillRect(68, 0, 344, 46);
-        ctx.fillRect(68, 244, 344, 76);
-        ctx.fillStyle = '#0a0816';
-        ctx.fillRect(136, 219, 208, 40);
-        ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
-        ctx.strokeRect(136, 219, 208, 40);
-        const cx = Math.round(W / 2);
-        drawTextShadow(ctx, 'DEAD SHIFT:', cx, 223, PAL.magenta, '#07060d', 1, 'center');
-        drawTextShadow(ctx, "COLOUR'S BACK. SEVEN TO GO.", cx, 233, PAL.white, '#07060d', 1, 'center');
-        drawTextShadow(ctx, 'LEVEL 3 - CAMP WEIRD', cx, 245, PAL.orange, '#07060d', 1, 'center');
-      }
+      drawOverlay('LEVEL 2 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'NEXT UP: LEVEL 3 - TIMBER TERROR', PAL.magenta, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
     } else {
       const sc = I1.images['scene_04_rooftop_vow.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
-      drawOverlay('ISSUE 001 CLEAR!', `SCORE: ${state.score} - FRAGMENTS: ${state.fragments} / 8`, 'NEXT UP: ISSUE 002 - THE GRIND REAPER', PAL.lime);
-      if (roundMode) {
-        ctx.fillStyle = '#07060d';
-        ctx.fillRect(70, 240, 340, 80);
-        ctx.fillStyle = '#0a0816';
-        ctx.fillRect(140, 219, 200, 40);
-        ctx.strokeStyle = PAL.lime; ctx.lineWidth = 1;
-        ctx.strokeRect(140, 219, 200, 40);
-        const cx = Math.round(W / 2);
-        drawTextShadow(ctx, 'CHIPEE:', cx, 223, PAL.lime, '#07060d', 1, 'center');
-        drawTextShadow(ctx, "LET'S BRING THE COLOUR BACK.", cx, 233, PAL.white, '#07060d', 1, 'center');
-        drawTextShadow(ctx, 'LEVEL 2 - MIDNIGHT CITY', cx, 245, PAL.yellow, '#07060d', 1, 'center');
-      }
+      drawOverlay('LEVEL 1 CLEAR!', 'SCORE: ' + state.score + ' - FRAGMENTS: ' + state.fragments + ' / 8', 'NEXT UP: LEVEL 2 - THE GRIND REAPER', PAL.lime, 'ENTER: LEVEL SELECT - H: HIGH SCORES');
     }
   }
   present();
@@ -748,23 +861,30 @@ function render() {
 /* ------------------------------------------------------------------ BOOT */
 async function boot() {
   fitViewport();
-  const [phyRes, artRes, i1Res, i2Res] = await Promise.all([
+  getLeaderboard(); // Initialize persistent seed leaderboard
+  const [phyRes, artRes, i1Res, i2Res, i3Res] = await Promise.all([
     fetch('./data/physics.json', { cache: 'no-cache' }).then((r) => r.json()),
     loadSprites(['./art/', '../art/', 'art/']),
     loadIssue1Assets('./art_issue1/'),
     loadIssue2Assets('./art_issue2/'),
+    loadIssue3Assets('./art_issue3/'),
   ]);
   PHY = phyRes;
   ART = artRes;
   I1 = i1Res;
   I2 = i2Res;
+  I3 = i3Res;
+
+  const selectLevelFn = (idx) => { state.issueIdx = Math.max(0, Math.min(PLAYABLE_LEVEL_COUNT - 1, Number(idx) || 0)); };
 
   window.__SK8_DEBUG = {
     getState: () => ({
       scene: state.scene,
       char: currentChar().id,
       issueIdx: state.issueIdx,
+      levelIdx: state.issueIdx,
       issueCode: currentIssue().code,
+      levelCode: currentIssue().code,
       stageIdx: state.stageIdx,
       stageId: currentStageMeta()?.id,
       score: state.score,
@@ -776,13 +896,21 @@ async function boot() {
       issue2Loaded: I2.loadedCount,
       issue2Total: I2.totalCount,
       issue2Failed: I2.failed,
+      issue3Loaded: I3.loadedCount,
+      issue3Total: I3.totalCount,
+      issue3Failed: I3.failed,
+      totalAssetsLoaded: I1.loadedCount + I2.loadedCount + I3.loadedCount,
+      totalAssetsCount: I1.totalCount + I2.totalCount + I3.totalCount,
       roundMode,
+      leaderboardTab: state.lbState.tabIdx,
+      cutscene: state.scene === 'cutscene' && activeCutscene && activeCutscene.getBeatState ? activeCutscene.getBeatState() : null,
       boss: activeMode && activeMode.getBossState ? activeMode.getBossState() : null,
     }),
-    selectIssue: (issueIdx) => { state.issueIdx = Math.max(0, Math.min(1, Number(issueIdx) || 0)); },
+    selectIssue: selectLevelFn,
+    selectLevel: selectLevelFn,
     jumpStage: (idxOrId, issueIdx) => {
       state.lives = 3;
-      if (typeof idxOrId === 'string' && /^[12]-[1-4]$/.test(idxOrId)) {
+      if (typeof idxOrId === 'string' && /^[123]-[1-4]$/.test(idxOrId)) {
         const [iss, st] = idxOrId.split('-').map(Number);
         startStage(st - 1, false, iss - 1);
       } else {
@@ -791,8 +919,21 @@ async function boot() {
     },
     openIssues: (issueIdx) => {
       sfx.grindStop();
-      if (issueIdx != null) state.issueIdx = Math.max(0, Math.min(1, Number(issueIdx) || 0));
+      if (issueIdx != null) selectLevelFn(issueIdx);
       state.scene = 'issues';
+    },
+    openLevels: (levelIdx) => {
+      sfx.grindStop();
+      if (levelIdx != null) selectLevelFn(levelIdx);
+      state.scene = 'issues';
+    },
+    openLeaderboard: (tabIdx = 0) => openLeaderboard(state.scene === 'leaderboard' ? state.lbState.returnScene : state.scene, tabIdx),
+    submitScore: (levelIdx, initials, score, skater) => submitScore(levelIdx, initials, score, skater || currentChar().name),
+    getLeaderboard: () => getLeaderboard(),
+    openInitialsEntry: (levelIdx = state.issueIdx, score = 14500) => {
+      state.issueIdx = Math.max(0, Math.min(PLAYABLE_LEVEL_COUNT - 1, Number(levelIdx) || 0));
+      state.score = Number(score) || 14500;
+      openInitialsFlow('complete');
     },
     openGallery: (idx = 0) => {
       sfx.grindStop();
@@ -802,9 +943,11 @@ async function boot() {
     },
     playCutscene: (kind) => {
       sfx.grindStop();
+      cgGameplayStop();
       state.scene = 'cutscene';
       activeCutscene = createCutscene(kind, () => { state.scene = 'issues'; });
     },
+    getCutsceneState: () => (activeCutscene && activeCutscene.getBeatState ? activeCutscene.getBeatState() : null),
     toggleRound: () => toggleScreenMode(),
     getBossState: () => (activeMode && activeMode.getBossState ? activeMode.getBossState() : null),
     debugBreakAnchor: (idx) => { if (activeMode && activeMode.debugBreakAnchor) activeMode.debugBreakAnchor(idx, addScore); },

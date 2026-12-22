@@ -11,6 +11,7 @@ const TIERS = [118, 178, 232]; // Upper, Mid, Lower magenta rail heights
 
 export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
   const isSewer = opts.theme === 'sewer_chase';
+  const isCamp = opts.theme === 'camp_coaster';
   const goalLabel = opts.goalLabel || 'OVERLOOK';
   const clearBanner = opts.clearBanner || 'CHIPEE OVERLOOK REACHED!';
   let chasmWarned = false;
@@ -211,12 +212,24 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     }
   }
 
-  function draw(ctx, art, i1, i2) {
+  function draw(ctx, art, i1, i2, i3) {
     ctx.save();
     if (shakeT > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
 
     // 1. Background (Storm-Drain Sewer Tunnel for 2-3 OR Void-Drained Parallax for 1-4)
-    if (isSewer) {
+    if (isCamp && i3) {
+      for (const l of i3.campBg) {
+        if (!l || !l.img) continue;
+        const ox = -((dist * l.factor) % W + W) % W;
+        ctx.drawImage(l.img, Math.round(ox), 0);
+        ctx.drawImage(l.img, Math.round(ox + W), 0);
+      }
+      // Wooden trestle vertical supports scrolling by
+      const px = -((Math.round(dist * 0.6)) % 96 + 96) % 96;
+      for (let x = px - 96; x < W + 96; x += 96) {
+        for (let y = 124; y < H - 32; y += 16) i3.drawCampTile(ctx, 11, 1, x, y);
+      }
+    } else if (isSewer) {
       ctx.fillStyle = '#090614';
       ctx.fillRect(0, 0, W, H);
       const px = -((Math.round(dist * 0.45)) % 96 + 96) % 96;
@@ -255,6 +268,15 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
       const sx0 = Math.round(r.x0 - dist);
       const sx1 = Math.round(r.x1 - dist);
       if (sx1 < -16 || sx0 > W + 16) continue;
+      if (isCamp && i3) {
+        for (let rx = r.x0; rx < r.x1; rx += TS) {
+          const tx = Math.round(rx - dist);
+          if (tx < -TS || tx > W + TS) continue;
+          const col = rx === r.x0 ? 8 : (rx + TS >= r.x1 ? 10 : 9);
+          i3.drawCampTile(ctx, col, 1, tx, r.y - 4);
+        }
+        continue;
+      }
       // Glowing magenta neon rail line + tileset_void_drained magenta rail tiles
       ctx.fillStyle = 'rgba(255,43,214,0.28)';
       ctx.fillRect(Math.max(0, sx0), r.y - 3, Math.min(W, sx1) - Math.max(0, sx0), 8);
@@ -270,7 +292,7 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     const finishSx = Math.round(GOAL_DIST + 150 - dist);
     if (finishSx < W + 140) {
       i1.drawLandmark(ctx, 'chipee_ledge', finishSx, TIERS[1]);
-      drawTextShadow(ctx, 'CHIPEE OVERLOOK', finishSx - 52, TIERS[1] - 24, PAL.lime, 1);
+      drawTextShadow(ctx, goalLabel, finishSx - 48, TIERS[1] - 24, PAL.lime, 1);
     }
 
     // 5. Tokens

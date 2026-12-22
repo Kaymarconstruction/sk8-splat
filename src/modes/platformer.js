@@ -303,6 +303,23 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
       }
     }
 
+    // Interactive Bouncy Neon Mushrooms (Level 3 Camp Weird)
+    if (L.props) {
+      for (const pr of L.props) {
+        if (pr.kind !== 'bouncy_mushroom') continue;
+        if (pr.boingT > 0) pr.boingT--;
+        if (Math.abs(P.x - pr.x) < 18 && P.y >= pr.y - 20 && P.y <= pr.y + 8 && P.vy >= 0) {
+          P.vy = -10.2;
+          P.onGround = false;
+          pr.boingT = 18;
+          sfx.mushroomBoing();
+          addScore(100);
+          burst(pr.x, pr.y - 12, PAL.magenta, 8);
+          popup(pr.x, pr.y - 26, 'BOING! +100', PAL.lime);
+        }
+      }
+    }
+
     // Checkpoints
     for (const cp of L.checkpoints) {
       if (!cp.reached && Math.abs(P.x - cp.x) < 28) {
@@ -435,7 +452,7 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
     }
   }
 
-  function draw(ctx, art, i1, i2) {
+  function draw(ctx, art, i1, i2, i3) {
     ctx.save();
     if (shakeT > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
 
@@ -450,6 +467,12 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
         ctx.fillStyle = '#1f1838';
         ctx.fillRect(x + 18, 28, 62, 16);
       }
+    } else if (L.theme === 'camp_weird' && i3) {
+      drawParallax(ctx, i3.campBg);
+      const bx = W - 82, by = 88;
+      ctx.fillStyle = 'rgba(255,122,24,0.28)';
+      ctx.beginPath(); ctx.arc(bx, by, 12 + Math.sin(tick * 0.12) * 3, 0, Math.PI * 2); ctx.fill();
+      i3.drawCampLandmark(ctx, 'tangerine_frag_f0', bx - 8, by - 8, 1);
     } else if (L.theme === 'midnight_city' && i2) {
       drawParallax(ctx, i2.cityBg);
       ctx.fillStyle = 'rgba(10,8,20,0.38)';
@@ -485,8 +508,21 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
       }
     }
 
-    // 2b. Issue 2 World Props (Storm-Drain Grate, Magenta Crown Graffiti)
-    if (L.props && i2) {
+    // 2b. Level 2 & Level 3 World Props
+    if (L.props) {
+      for (const pr of L.props) {
+        const sx = pr.x - cx;
+        if (sx < -110 || sx > W + 110) continue;
+        if (i2 && pr.kind === 'crown_tag') i2.drawCityProp(ctx, 4, 2, 2, 2, sx, pr.y, 1);
+        else if (i2 && pr.kind === 'storm_grate') i2.drawCityProp(ctx, 6, 1, 2, 2, sx, pr.y, 1);
+        else if (i3 && pr.kind === 'welcome_sign') i3.drawCampLandmark(ctx, 'welcome_sign', sx, pr.y, 1);
+        else if (i3 && pr.kind === 'hollow_stump') i3.drawCampLandmark(ctx, 'hollow_stump', sx, pr.y, 1);
+        else if (i3 && pr.kind === 'camp_tent') i3.drawCampLandmark(ctx, 'camp_tent', sx, pr.y, 1);
+        else if (i3 && pr.kind === 'bouncy_mushroom') i3.drawBouncyMushroom(ctx, pr.boingT > 0, sx, pr.y);
+        else if (i3 && pr.kind === 'shroom_kid') i3.drawShroomKid(ctx, tick * 0.1, sx, pr.y, false);
+      }
+    }
+    if (false && L.props && i2) {
       for (const pr of L.props) {
         const sx = pr.x - cx;
         if (sx < -48 || sx > W + 48) continue;
@@ -504,7 +540,17 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
         const t = L.grid[ty][tx];
         if (!t) continue;
         const sx = tx * TS - cx, sy = ty * TS;
-        if ((L.theme === 'midnight_city' || L.theme === 'sewer_tunnel') && i2 && (t === 1 || t === 2 || t === 3 || t === 6 || t === 11 || t === 12 || t === 13 || t === 14)) {
+        if (L.theme === 'camp_weird' && i3 && (t === 1 || t === 2 || t === 3 || t === 6 || t === 7 || t === 10 || t === 11 || t === 12 || t === 13 || t === 14)) {
+          if (t === 1) i3.drawCampTile(ctx, tx % 3, 0, sx, sy);
+          else if (t === 2) i3.drawCampTile(ctx, 3, 0, sx, sy);
+          else if (t === 3) i3.drawCampTile(ctx, 6 + (tx % 3), 0, sx, sy);
+          else if (t === 6) i3.drawCampTile(ctx, 4, 0, sx, sy);
+          else if (t === 7) i3.drawCampTile(ctx, tx % 3, 2, sx, sy);
+          else if (t === 10) i3.drawCampTile(ctx, 11 + (tx % 3), 0, sx, sy);
+          else if (t === 11) i3.drawCampTile(ctx, 8, 1, sx, sy);
+          else if (t === 12 || t === 14) i3.drawCampTile(ctx, 9, 1, sx, sy);
+          else if (t === 13) i3.drawCampTile(ctx, 10, 1, sx, sy);
+        } else if ((L.theme === 'midnight_city' || L.theme === 'sewer_tunnel') && i2 && (t === 1 || t === 2 || t === 3 || t === 6 || t === 11 || t === 12 || t === 13 || t === 14)) {
           if (t === 1) i2.drawCityTile(ctx, tx % 2, 0, sx, sy);
           else if (t === 2) i2.drawCityTile(ctx, 4 + (tx % 2), 0, sx, sy);
           else if (t === 3) i2.drawCityTile(ctx, 4 + (tx % 2), 1, sx, sy);
@@ -585,7 +631,13 @@ export function createPlatformer(levelData, charId, phy, onStageClear, onLoseLif
     for (const e of L.enemies) {
       const sx = e.x - cx;
       if (sx < -40 || sx > W + 40) continue;
-      if (e.type === 'void_sludge' && i2) {
+      if (e.type === 'void_logger' && i3) {
+        if (!e.alive) {
+          if (e.splatT > 0) i3.drawVoidLogger(ctx, 'splat_hit', 0, sx, e.y, e.vx < 0);
+        } else {
+          i3.drawVoidLogger(ctx, 'patrol', tick * 0.16, sx, e.y, e.vx < 0);
+        }
+      } else if (e.type === 'void_sludge' && i2) {
         if (!e.alive) {
           if (e.splatT > 0) i2.drawSludgeMonster(ctx, 'splat_dissolve', 0, sx, e.y, e.vx < 0);
         } else {

@@ -1,171 +1,394 @@
-// Issue 1 In-Engine Animated Comic Cutscenes (Cutscenes 1, 2, 3)
-// Uses ALL 4 story scenes (scene_01..04), prism_core, prism_fragments, dr_void, enemy_void_skater, portraits_24x24!
+// SK8 SPL@ In-Engine Animated Comic Cutscenes (Levels 1, 2 & 3)
+// Zero auto-advance! Old-school typewriter text reveal (~36 chars/sec) with two-tap continue:
+//   - Tap/Click/Space/Enter while typing -> completes full line immediately
+//   - Tap/Click/Space/Enter once complete -> advances to next beat (or gameplay)
+//   - ESC or top-right SKIP button -> skips entire cutscene
 import { PAL } from './sprites.js';
 import { drawTextShadow } from './font.js';
 import { sfx } from './audio.js';
 
 const W = 480, H = 320;
+const CHARS_PER_FRAME = 0.62; // ~37 chars/sec at 60Hz
+
+const BEATS = {
+  intro: [
+    {
+      speakerIdx: 0, speaker: 'LEVEL 1 - PROLOGUE', accent: PAL.cyan, sfxOnEnter: 'spotlight',
+      line1: 'THE PRISM CORE KEEPS ALL 8 WORLDS',
+      line2: 'GLOWING WITH NEON COLOUR + FLOW.',
+      visual: 'prism_orbit',
+    },
+    {
+      speakerIdx: 0, speaker: 'CHIPEE - MIDNIGHT SPLAT FESTIVAL', accent: PAL.lime,
+      line1: 'TONIGHT THE CREW HITS THE FESTIVAL!',
+      line2: "LET'S SHRED THE MAIN HALFPIPE!",
+      visual: 'scene_01',
+    },
+  ],
+  shatter: [
+    {
+      speakerIdx: 3, speaker: 'DR. VOID', accent: PAL.magenta, sfxOnEnter: 'voidRift',
+      line1: '"ENOUGH NOISE."',
+      line2: 'DR. VOID STRIKES THE PRISM CORE!',
+      visual: 'dr_void_rift',
+    },
+    {
+      speakerIdx: 3, speaker: 'SHATTERED!', accent: PAL.magenta, sfxOnEnter: 'prismShatter',
+      line1: 'ALL 8 PRISM FRAGMENTS SCATTER ACROSS THE WORLDS!',
+      line2: 'MIDNIGHT CITY DRAINS TO MONOCHROME...',
+      visual: 'scene_02',
+    },
+    {
+      speakerIdx: 1, speaker: 'DEAD SHIFT', accent: PAL.cyan, sfxOnEnter: 'sludgeSpawn',
+      line1: 'VOID SKATERS ARE RISING FROM THE SLUDGE!',
+      line2: 'SPLAT THROUGH THEM TO THE ROOFTOP RAIL!',
+      visual: 'scene_03',
+    },
+  ],
+  vow: [
+    {
+      speakerIdx: 0, speaker: 'CHIPEE - CHIPEE OVERLOOK', accent: PAL.lime, sfxOnEnter: 'win', hasBakedBox: true,
+      line1: "\"LET'S BRING THE COLOUR BACK.\"",
+      line2: 'A MAGENTA FRAGMENT GLOWS IN MIDNIGHT CITY!',
+      visual: 'scene_04',
+    },
+    {
+      speakerIdx: 1, speaker: 'LEVEL 1 COMPLETE! - 0 / 8 FRAGMENTS', accent: PAL.magenta, hasBakedBox: true,
+      line1: 'NEXT LEVEL: MIDNIGHT CITY - THE GRIND REAPER',
+      line2: 'CONTINUE TO LEVEL CLEAR & HIGH SCORES!',
+      visual: 'scene_04',
+    },
+  ],
+  i2_intro: [
+    {
+      speakerIdx: 1, speaker: 'DEAD SHIFT - MIDNIGHT CITY', accent: PAL.magenta, sfxOnEnter: 'spotlight',
+      line1: '"THE COLOUR IS FADING. NOT EVERYWHERE."',
+      line2: 'FOLLOW THE MAGENTA BEACON!',
+      visual: 'city_beacon',
+    },
+  ],
+  i2_boss_intro: [
+    {
+      speakerIdx: 3, speaker: 'THE GRIND REAPER', accent: PAL.magenta, sfxOnEnter: 'reaperRoar', hasBakedBox: true,
+      line1: '"NO... COLOUR... IN... MY... PARK..."',
+      line2: 'GROUND-SLAM THE 3 CRACKED RAILS!',
+      visual: 'scene_l2_02',
+    },
+  ],
+  i2_restored: [
+    {
+      speakerIdx: 1, speaker: 'DEAD SHIFT - FRAGMENTS 1 / 8', accent: PAL.magenta, sfxOnEnter: 'worldRestoreChime', hasBakedBox: true,
+      line1: 'MIDNIGHT CITY NEON RESTORED!',
+      line2: 'DR. VOID: "ONE DOWN. HOW ADORABLE."',
+      visual: 'scene_l2_03',
+    },
+    {
+      speakerIdx: 2, speaker: 'SQUATCH - CAMP WEIRD PORTAL', accent: PAL.orange, sfxOnEnter: 'spotlight', hasBakedBox: true,
+      line1: '"HOME SWEET HOME! SEVEN TO GO."',
+      line2: 'NEXT LEVEL: CAMP WEIRD - TIMBER TERROR',
+      visual: 'scene_l2_03',
+    },
+  ],
+  i3_intro: [
+    {
+      speakerIdx: 2, speaker: 'SQUATCH - CAMP WEIRD', accent: PAL.orange, sfxOnEnter: 'spotlight',
+      line1: "\"SMELL THAT PINE! I'M HOME!\"",
+      line2: 'SOMETHING DARK IS DRIPPING FROM THE CABINS...',
+      visual: 'camp_portal',
+    },
+  ],
+  i3_stump: [
+    {
+      speakerIdx: 2, speaker: 'SHROOM KID - HOLLOW STUMP CAVE', accent: PAL.cyan, sfxOnEnter: 'spotlight',
+      line1: '"OLD TIMBER WENT DARK WHEN THE ORANGE SHARD HIT!"',
+      line2: 'THE VOID LOGGERS ARE CHOPPING DOWN CAMP WEIRD!',
+      visual: 'hollow_stump_flashback',
+    },
+    {
+      speakerIdx: 2, speaker: 'SQUATCH - FLASHBACK', accent: PAL.orange, sfxOnEnter: 'threeKnocks',
+      line1: '"KNOCK. KNOCK. KNOCK. THREE KNOCKS, CUB."',
+      line2: "\"THAT MEANS YOU'RE HOME.\"",
+      visual: 'hollow_stump_flashback',
+    },
+  ],
+  i3_boss_intro: [
+    {
+      speakerIdx: 3, speaker: 'TIMBER TERROR', accent: PAL.orange, sfxOnEnter: 'axeThwock', hasBakedBox: true, hasTopBanner: true,
+      line1: '"TIIIIMBER! THE LIGHT CALLS THE DARK!"',
+      line2: 'BAIT HIS AXE INTO THE STUMP, THEN HIT HIS CHEST CORE!',
+      visual: 'scene_l3_02',
+    },
+  ],
+  i3_restored: [
+    {
+      speakerIdx: 2, speaker: 'OLD TIMBER & SQUATCH - FRAGMENTS 2 / 8', accent: PAL.orange, sfxOnEnter: 'forestRestoreChime', hasBakedBox: true, hasTopBanner: true,
+      line1: '"WELCOME HOME, CUB." - "NEVER LEFT."',
+      line2: 'TANGERINE PRISM FRAGMENT RECOVERED!',
+      visual: 'scene_l3_03',
+    },
+    {
+      speakerIdx: 0, speaker: 'CHIPEE - COSMIC ORBIT PORTAL', accent: PAL.lime, sfxOnEnter: 'spotlight', hasBakedBox: true, hasTopBanner: true,
+      line1: "\"THAT'S... MY NEIGHBOURHOOD. SIX TO GO.\"",
+      line2: 'NEXT LEVEL: LEVEL 4 - DEEP COSMIC ORBIT!',
+      visual: 'scene_l3_03',
+    },
+  ],
+};
 
 export function createCutscene(kind, onDone) {
+  const beats = BEATS[kind] || BEATS.intro;
+  let beatIdx = 0;
   let t = 0;
+  let beatT = 0;
+  let charProgress = 0;
+  let prevIntChars = 0;
+  let done = false;
+
   const frags = Array.from({ length: 8 }, (_, i) => ({
     idx: i,
     angle: (i / 8) * Math.PI * 2,
-    r: 36,
     x: W / 2, y: 120,
-    vx: Math.cos((i / 8) * Math.PI * 2) * (2.6 + (i % 3) * 0.7),
-    vy: Math.sin((i / 8) * Math.PI * 2) * (2.2 + (i % 2) * 0.8) - 0.6,
+    vx: Math.cos((i / 8) * Math.PI * 2) * (2.2 + (i % 3) * 0.5),
+    vy: Math.sin((i / 8) * Math.PI * 2) * (1.8 + (i % 2) * 0.6) - 0.4,
   }));
 
-  const durations = { intro: 360, shatter: 480, vow: 420, i2_intro: 300, i2_boss_intro: 340, i2_restored: 440 };
-  const maxT = durations[kind] || 360;
+  function currentBeat() { return beats[beatIdx] || beats[beats.length - 1]; }
+  function totalChars(b) { return (b.line1 ? b.line1.length : 0) + (b.line2 ? b.line2.length : 0); }
+  function isTypingComplete() { return charProgress >= totalChars(currentBeat()); }
 
-  function update(inp) {
-    t++;
-    if (kind === 'shatter') {
-      if (t === 15) sfx.powerOut();
-      if (t === 75) sfx.voidRift();
-      if (t === 190) sfx.prismShatter();
-      if (t === 265) sfx.colourDrain();
-      if (t === 350) sfx.sludgeSpawn();
-      if (t >= 190) {
-        for (const f of frags) { f.x += f.vx; f.y += f.vy; }
-      }
-    } else if (kind === 'intro' && t === 10) {
-      sfx.spotlight();
-    } else if (kind === 'vow' && t === 10) {
-      sfx.win();
-    } else if (kind === 'i2_intro' && t === 10) {
-      sfx.spotlight();
-    } else if (kind === 'i2_boss_intro') {
-      if (t === 15) sfx.metalScrape();
-      if (t === 75) sfx.reaperRoar();
-    } else if (kind === 'i2_restored') {
-      if (t === 15) sfx.worldRestoreChime();
-      if (t === 220) sfx.spotlight();
-    }
-
-    if (t > 24 && (inp.hit('start') || inp.hit('ollie') || inp.hit('splat'))) {
-      onDone();
-      return;
-    }
-    if (t >= maxT) onDone();
+  function enterBeat(idx) {
+    beatIdx = idx;
+    beatT = 0;
+    charProgress = 0;
+    prevIntChars = 0;
+    const b = currentBeat();
+    if (b.sfxOnEnter && sfx[b.sfxOnEnter]) sfx[b.sfxOnEnter]();
   }
 
-  function drawCaption(ctx, i1, speakerIdx, speakerName, line1, line2, accent = PAL.lime) {
-    const hasBakedBox = kind === 'vow' || kind === 'i2_boss_intro' || kind === 'i2_restored';
-    if (globalThis.__SK8_ROUND) {
-      if (hasBakedBox) {
-        ctx.fillStyle = '#07060d';
-        ctx.fillRect(68, 244, 344, 76);
+  // Trigger beat 0 SFX on first update
+  let enteredFirst = false;
+
+  function advanceOrComplete() {
+    if (done) return;
+    const b = currentBeat();
+    const tot = totalChars(b);
+    if (charProgress < tot) {
+      // First tap: instantly reveal full text!
+      charProgress = tot;
+      prevIntChars = tot;
+      sfx.ui();
+    } else if (beatIdx < beats.length - 1) {
+      // Second tap: move to next beat!
+      sfx.ui();
+      enterBeat(beatIdx + 1);
+    } else {
+      // Final beat complete -> exit cutscene into gameplay!
+      done = true;
+      sfx.ui();
+      onDone();
+    }
+  }
+
+  function skipAll() {
+    if (done) return;
+    done = true;
+    sfx.ui();
+    onDone();
+  }
+
+  function update(inp, clicks = []) {
+    if (done) return;
+    if (!enteredFirst) { enteredFirst = true; enterBeat(0); }
+    t++;
+    beatT++;
+
+    const b = currentBeat();
+    const tot = totalChars(b);
+
+    // Typewriter reveal (never auto-advances!)
+    if (charProgress < tot) {
+      charProgress = Math.min(tot, charProgress + CHARS_PER_FRAME);
+      const curInt = Math.floor(charProgress);
+      if (curInt > prevIntChars) {
+        const full = (b.line1 || '') + (b.line2 || '');
+        const ch = full[curInt - 1];
+        if (ch && ch !== ' ' && curInt % 3 === 0) {
+          sfx.typeBlip(b.speakerIdx === 3 ? 440 : 720);
+        }
+        prevIntChars = curInt;
       }
-      ctx.fillStyle = '#0a0816';
-      ctx.fillRect(118, 212, 244, 48);
-      ctx.strokeStyle = accent; ctx.lineWidth = 2;
-      ctx.strokeRect(118, 212, 244, 48);
-      drawTextShadow(ctx, speakerName, Math.round(W / 2), 217, accent, '#07060d', 1, 'center');
-      drawTextShadow(ctx, line1, Math.round(W / 2), 231, PAL.white, '#07060d', 1, 'center');
-      if (line2) drawTextShadow(ctx, line2, Math.round(W / 2), 244, PAL.cyan, '#07060d', 1, 'center');
-      drawTextShadow(ctx, 'ENTER: SKIP >>', Math.round(W / 2), 38, PAL.yellow, '#07060d', 1, 'center');
+    }
+
+    if (b.visual === 'scene_02') {
+      for (const f of frags) {
+        if (beatT < 110) { f.x += f.vx; f.y += f.vy; }
+      }
+    }
+
+    // ESC skips entire cutscene
+    if (inp.hit('pause')) {
+      skipAll();
       return;
     }
-    const bx = hasBakedBox ? 70 : 14;
-    const by = hasBakedBox ? 245 : H - 64;
-    const bw = hasBakedBox ? 340 : W - 28;
-    const bh = hasBakedBox ? 64 : 52;
+
+    // Check clicks (SKIP button vs anywhere else to advance/complete)
+    let clickedAdvance = false;
+    for (const c of clicks) {
+      const round = !!globalThis.__SK8_ROUND;
+      if (round && c.y <= 52 && c.x >= 186 && c.x <= 294) {
+        skipAll();
+        return;
+      }
+      if (!round && c.y <= 28 && c.x >= W - 82) {
+        skipAll();
+        return;
+      }
+      clickedAdvance = true;
+    }
+
+    // Space / Enter / A / B / Click -> two-tap classic UX
+    if (beatT > 6 && (clickedAdvance || inp.hit('start') || inp.hit('ollie') || inp.hit('splat'))) {
+      advanceOrComplete();
+    }
+  }
+
+  function drawCaption(ctx, i1, b) {
+    const tot1 = b.line1 ? b.line1.length : 0;
+    const shown = Math.floor(charProgress);
+    const rev1 = (b.line1 || '').slice(0, Math.min(tot1, shown));
+    const rev2 = shown > tot1 ? (b.line2 || '').slice(0, shown - tot1) : '';
+    const complete = isTypingComplete();
+    const pulseOn = Math.floor(t / 22) % 2 === 0;
+    const accent = b.accent || PAL.lime;
+
+    if (globalThis.__SK8_ROUND) {
+      // Cover any baked top/bottom boxes on story scenes
+      if (b.hasBakedBox) {
+        ctx.fillStyle = '#07060d';
+        ctx.fillRect(52, 244, 376, 76);
+      }
+      if (b.hasTopBanner) {
+        ctx.fillStyle = '#07060d';
+        ctx.fillRect(52, 0, 376, 46);
+      }
+      // Small SKIP pill at top safe zone
+      ctx.fillStyle = 'rgba(7,6,13,0.88)';
+      ctx.fillRect(194, 32, 92, 16);
+      ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 1;
+      ctx.strokeRect(194, 32, 92, 16);
+      drawTextShadow(ctx, 'ESC: SKIP', Math.round(W / 2), 36, '#b8a8f0', '#07060d', 1, 'center');
+
+      // Opaque caption box inside circular safe zone
+      ctx.fillStyle = '#0a0816';
+      ctx.fillRect(112, 204, 256, 62);
+      ctx.strokeStyle = accent; ctx.lineWidth = 2;
+      ctx.strokeRect(112, 204, 256, 62);
+      drawTextShadow(ctx, b.speaker, Math.round(W / 2), 210, accent, '#07060d', 1, 'center');
+      drawTextShadow(ctx, rev1, Math.round(W / 2), 224, PAL.white, '#07060d', 1, 'center');
+      if (rev2) drawTextShadow(ctx, rev2, Math.round(W / 2), 237, PAL.cyan, '#07060d', 1, 'center');
+      if (complete && pulseOn) {
+        drawTextShadow(ctx, 'TAP >>', Math.round(W / 2), 252, PAL.yellow, '#07060d', 1, 'center');
+      }
+      return;
+    }
+
+    // Landscape 480x320: cover baked bottom box if present
+    if (b.hasBakedBox) {
+      ctx.fillStyle = '#07060d';
+      ctx.fillRect(50, 246, 380, 74);
+    }
+    if (b.hasTopBanner) {
+      ctx.fillStyle = '#07060d';
+      ctx.fillRect(50, 6, 380, 38);
+    }
+
+    // Small SKIP pill top-right
+    ctx.fillStyle = 'rgba(7,6,13,0.9)';
+    ctx.fillRect(W - 78, 8, 68, 16);
+    ctx.strokeStyle = '#5a4a8a'; ctx.lineWidth = 1;
+    ctx.strokeRect(W - 78, 8, 68, 16);
+    drawTextShadow(ctx, 'ESC: SKIP', W - 44, 12, '#b8a8f0', '#07060d', 1, 'center');
+
+    // Beat counter top-left
+    ctx.fillStyle = 'rgba(7,6,13,0.85)';
+    ctx.fillRect(10, 8, 72, 16);
+    drawTextShadow(ctx, 'PANEL ' + (beatIdx + 1) + '/' + beats.length, 16, 12, '#8f7fd0', 1);
+
+    // Opaque RPG-style dialogue panel
+    const bx = 14, by = H - 72, bw = W - 28, bh = 62;
     ctx.fillStyle = '#0a0816';
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = accent; ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
-    const px0 = hasBakedBox ? 80 : 22;
-    if (speakerIdx != null) {
+
+    if (b.speakerIdx != null) {
       ctx.fillStyle = '#18102c';
-      ctx.fillRect(px0, H - 56, 36, 36);
+      ctx.fillRect(bx + 8, by + 12, 36, 36);
       ctx.strokeStyle = accent; ctx.lineWidth = 1;
-      ctx.strokeRect(px0, H - 56, 36, 36);
-      i1.drawPortrait(ctx, speakerIdx, px0 + 6, H - 50, 1);
+      ctx.strokeRect(bx + 8, by + 12, 36, 36);
+      i1.drawPortrait(ctx, b.speakerIdx, bx + 14, by + 18, 1);
     }
-    const tx = speakerIdx != null ? px0 + 46 : 24;
-    drawTextShadow(ctx, speakerName, tx, H - 56, accent, 1);
-    drawTextShadow(ctx, line1, tx, H - 42, PAL.white, 1);
-    if (line2) drawTextShadow(ctx, line2, tx, H - 30, PAL.cyan, 1);
-    drawTextShadow(ctx, hasBakedBox ? 'SKIP >>' : 'ENTER / SPACE: SKIP >>', hasBakedBox ? bx + bw - 50 : W - 156, hasBakedBox ? by + 8 : 10, PAL.yellow, 1);
+
+    const tx = b.speakerIdx != null ? bx + 54 : bx + 12;
+    drawTextShadow(ctx, b.speaker, tx, by + 8, accent, 1);
+    drawTextShadow(ctx, rev1, tx, by + 23, PAL.white, 1);
+    if (rev2) drawTextShadow(ctx, rev2, tx, by + 36, PAL.cyan, 1);
+
+    if (complete && pulseOn) {
+      drawTextShadow(ctx, 'CLICK / TAP TO CONTINUE >>', bx + bw - 10, by + 50, PAL.yellow, '#07060d', 1, 'right');
+    } else if (!complete) {
+      drawTextShadow(ctx, '...', bx + bw - 10, by + 50, '#7a6aa0', '#07060d', 1, 'right');
+    }
   }
 
-  function draw(ctx, i1, i2) {
+  function draw(ctx, i1, i2, i3) {
     ctx.fillStyle = PAL.void;
     ctx.fillRect(0, 0, W, H);
+    const b = currentBeat();
 
-    if (kind === 'intro') {
-      if (t < 180) {
-        // Starfield + Prism Core + 8 Orbiting Fragments
-        for (let i = 0; i < 42; i++) {
-          ctx.fillStyle = i % 3 === 0 ? PAL.cyan : PAL.white;
-          ctx.fillRect((i * 73 + t) % W, (i * 41) % (H - 70), 2, 2);
-        }
-        i1.drawPrismCore(ctx, t * 0.14, W / 2, 152, 2);
-        for (const f of frags) {
-          const a = f.angle + t * 0.03;
-          i1.drawFragment(ctx, f.idx, W / 2 + Math.cos(a) * 86, 118 + Math.sin(a) * 34, 2);
-        }
-        drawCaption(ctx, i1, 0, 'ISSUE 001 - PROLOGUE', 'THE PRISM CORE KEEPS ALL 8 WORLDS', 'GLOWING WITH NEON COLOUR + FLOW.', PAL.cyan);
-      } else {
-        const sc = i1.images['scene_01_prologue_festival.png'];
-        if (sc) ctx.drawImage(sc, 0, 0);
-        drawCaption(ctx, i1, 0, 'CHIPEE - MIDNIGHT SPLAT FESTIVAL', 'TONIGHT THE CREW HITS THE FESTIVAL!', 'LET\'S SHRED THE MAIN HALFPIPE!', PAL.lime);
+    if (b.visual === 'prism_orbit') {
+      for (let i = 0; i < 42; i++) {
+        ctx.fillStyle = i % 3 === 0 ? PAL.cyan : PAL.white;
+        ctx.fillRect((i * 73 + t) % W, (i * 41) % (H - 80), 2, 2);
       }
-    } else if (kind === 'shatter') {
-      if (t < 190) {
-        // Power out + Void Rift + Dr. Void descends
-        ctx.fillStyle = '#05040a';
+      i1.drawPrismCore(ctx, t * 0.14, W / 2, 152, 2);
+      for (const f of frags) {
+        const a = f.angle + t * 0.03;
+        i1.drawFragment(ctx, f.idx, W / 2 + Math.cos(a) * 86, 118 + Math.sin(a) * 34, 2);
+      }
+    } else if (b.visual === 'scene_01') {
+      const sc = i1.images['scene_01_prologue_festival.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+    } else if (b.visual === 'dr_void_rift') {
+      ctx.fillStyle = '#05040a';
+      ctx.fillRect(0, 0, W, H);
+      const rad = Math.min(84, 20 + beatT * 1.1);
+      ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(W / 2, 112, rad, 0, Math.PI * 2); ctx.stroke();
+      i1.drawPrismCore(ctx, t * 0.18, W / 2, 214, 1);
+      const dvY = Math.min(162, 40 + beatT * 1.2);
+      const anim = beatT > 90 ? 'tendril_cast_shatter' : 'hover_descend';
+      i1.drawDrVoid(ctx, anim, t * 0.15, W / 2, dvY, false, 1);
+    } else if (b.visual === 'scene_02') {
+      const sc = i1.images['scene_02_dr_void_shatter.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      for (const f of frags) i1.drawFragment(ctx, f.idx, f.x, f.y, 2);
+      if (beatT < 18) {
+        ctx.fillStyle = 'rgba(255,255,255,' + ((18 - beatT) / 18).toFixed(2) + ')';
         ctx.fillRect(0, 0, W, H);
-        // Rift ring
-        if (t > 55) {
-          const rad = Math.min(84, (t - 55) * 1.4);
-          ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(W / 2, 112, rad, 0, Math.PI * 2); ctx.stroke();
-        }
-        i1.drawPrismCore(ctx, t * 0.18, W / 2, 224, 1);
-        const dvY = Math.min(168, 40 + t * 0.9);
-        const anim = t > 140 ? 'tendril_cast_shatter' : (t > 90 ? 'cape_idle' : 'hover_descend');
-        i1.drawDrVoid(ctx, anim, t * 0.15, W / 2, dvY, false, 1);
-        drawCaption(ctx, i1, 3, 'DR. VOID', '"ENOUGH NOISE."', 'DR. VOID STRIKES THE PRISM CORE!', PAL.magenta);
-      } else if (t < 330) {
-        const sc = i1.images['scene_02_dr_void_shatter.png'];
-        if (sc) ctx.drawImage(sc, 0, 0);
-        for (const f of frags) i1.drawFragment(ctx, f.idx, f.x, f.y, 2);
-        if (t < 208) {
-          ctx.fillStyle = `rgba(255,255,255,${(208 - t) / 18})`;
-          ctx.fillRect(0, 0, W, H);
-        }
-        drawCaption(ctx, i1, 3, 'SHATTERED!', 'ALL 8 PRISM FRAGMENTS SCATTER ACROSS THE WORLDS!', 'MIDNIGHT CITY DRAINS TO MONOCHROME...', PAL.magenta);
-      } else {
-        const sc = i1.images['scene_03_aftermath_gameplay.png'];
-        if (sc) ctx.drawImage(sc, 0, 0);
-        i1.drawVoidSkater(ctx, 'puddle_spawn', t * 0.14, 340, 232, true);
-        drawCaption(ctx, i1, 1, 'DEAD SHIFT', 'VOID SKATERS ARE RISING FROM THE SLUDGE!', 'SPLAT THROUGH THEM TO THE ROOFTOP RAIL!', PAL.cyan);
       }
-    } else if (kind === 'vow') {
+    } else if (b.visual === 'scene_03') {
+      const sc = i1.images['scene_03_aftermath_gameplay.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+      i1.drawVoidSkater(ctx, 'puddle_spawn', t * 0.14, 340, 224, true);
+    } else if (b.visual === 'scene_04') {
       const sc = i1.images['scene_04_rooftop_vow.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
-      // Pulsing distant Magenta Fragment beacon
       const pulse = 1 + Math.sin(t * 0.16) * 0.4;
       ctx.fillStyle = 'rgba(255,43,214,0.35)';
       ctx.beginPath(); ctx.arc(364, 152, 12 * pulse, 0, Math.PI * 2); ctx.fill();
       i1.drawFragment(ctx, 2, 364, 152, 2);
-      // Fragment Ledger badge
-      ctx.fillStyle = 'rgba(7,6,13,0.9)';
-      ctx.fillRect(14, 10, 174, 24);
-      ctx.strokeStyle = PAL.magenta; ctx.lineWidth = 1;
-      ctx.strokeRect(14, 10, 174, 24);
-      drawTextShadow(ctx, 'FRAGMENTS: 0 / 8', 24, 18, PAL.yellow, 1);
-
-      if (t < 240) {
-        drawCaption(ctx, i1, 0, 'CHIPEE - CHIPEE OVERLOOK', '"LET\'S BRING THE COLOUR BACK."', 'A MAGENTA FRAGMENT GLOWS IN MIDNIGHT CITY!', PAL.lime);
-      } else {
-        drawCaption(ctx, i1, 1, 'ISSUE 001 COMPLETE! - 0 / 8 FRAGMENTS', 'NEXT ISSUE: MIDNIGHT CITY - THE GRIND REAPER', 'PRESS START / ENTER FOR ISSUE SELECT', PAL.magenta);
-      }
-    } else if (kind === 'i2_intro') {
+    } else if (b.visual === 'city_beacon') {
       if (i2) {
         for (const l of i2.cityBg) {
           if (!l || !l.img) continue;
@@ -174,36 +397,64 @@ export function createCutscene(kind, onDone) {
           ctx.drawImage(l.img, Math.round(ox + W), 0);
         }
       }
-      ctx.fillStyle = 'rgba(8,6,18,0.52)';
+      ctx.fillStyle = 'rgba(8,6,18,0.5)';
       ctx.fillRect(0, 0, W, H);
-      // Pulsing Magenta Beacon over Midnight City
       const pulse = 1 + Math.sin(t * 0.16) * 0.35;
       ctx.fillStyle = 'rgba(255,43,214,0.34)';
       ctx.beginPath(); ctx.arc(W / 2, 118, 16 * pulse, 0, Math.PI * 2); ctx.fill();
       i1.drawFragment(ctx, 2, W / 2, 118, 2);
-      drawCaption(ctx, i1, 1, 'DEAD SHIFT - MIDNIGHT CITY', '"THE COLOUR IS FADING. NOT EVERYWHERE."', 'FOLLOW THE MAGENTA BEACON!', PAL.magenta);
-    } else if (kind === 'i2_boss_intro') {
+    } else if (b.visual === 'scene_l2_02') {
       const sc = i2 && i2.images['scene_l2_02_reaper_boss.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
-      if (t < 60 && i2) {
-        const dropY = Math.min(220, 60 + t * 2.8);
-        i2.drawReaper(ctx, 'scythe_sweep', t * 0.2, W / 2, dropY, false, 1);
-      }
-      drawCaption(ctx, i1, 3, 'THE GRIND REAPER', '"NO... COLOUR... IN... MY... PARK..."', 'GROUND-SLAM THE 3 CRACKED RAILS!', PAL.magenta);
-    } else if (kind === 'i2_restored') {
+    } else if (b.visual === 'scene_l2_03') {
       const sc = i2 && i2.images['scene_l2_03_midnight_restored.png'];
       if (sc) ctx.drawImage(sc, 0, 0);
-      if (t < 24) {
-        ctx.fillStyle = 'rgba(255,43,214,' + ((24 - t) / 24).toFixed(2) + ')';
-        ctx.fillRect(0, 0, W, H);
+    } else if (b.visual === 'camp_portal') {
+      if (i3) {
+        for (const l of i3.campBg) {
+          if (!l || !l.img) continue;
+          const ox = -((t * 0.4 * l.factor) % W + W) % W;
+          ctx.drawImage(l.img, Math.round(ox), 0);
+          ctx.drawImage(l.img, Math.round(ox + W), 0);
+        }
+        i3.drawCampLandmark(ctx, 'welcome_sign', W / 2 - 48, 148, 1);
       }
-      if (t < 210) {
-        drawCaption(ctx, i1, 1, 'DEAD SHIFT - FRAGMENTS 1 / 8', 'MIDNIGHT CITY NEON RESTORED!', 'DR. VOID: "ONE DOWN. HOW ADORABLE."', PAL.magenta);
-      } else {
-        drawCaption(ctx, i1, 2, 'SQUATCH - CAMP WEIRD PORTAL', '"HOME SWEET HOME! SEVEN TO GO."', 'NEXT ISSUE: CAMP WEIRD - TIMBER TERROR', PAL.orange);
+      const pulse = 1 + Math.sin(t * 0.16) * 0.3;
+      ctx.fillStyle = 'rgba(255,122,24,0.35)';
+      ctx.beginPath(); ctx.arc(W / 2, 108, 18 * pulse, 0, Math.PI * 2); ctx.fill();
+      if (i3) i3.drawCampLandmark(ctx, 'tangerine_hero', W / 2 - 16, 92, 1);
+    } else if (b.visual === 'hollow_stump_flashback') {
+      if (i3 && i3.images['parallax_world02_sky.png']) ctx.drawImage(i3.images['parallax_world02_sky.png'], 0, 0);
+      ctx.fillStyle = 'rgba(24,14,42,0.68)';
+      ctx.fillRect(0, 0, W, H);
+      if (i3) {
+        i3.drawCampLandmark(ctx, 'hollow_stump', W / 2 - 86, 134, 1);
+        i3.drawShroomKid(ctx, t * 0.12, W / 2 - 20, 182, false);
+        i3.drawTimberTerror(ctx, 'restored', t * 0.1, W / 2 + 58, 198, false, 1);
       }
+    } else if (b.visual === 'scene_l3_02') {
+      const sc = i3 && i3.images['scene_l3_02_timber_terror_boss.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
+    } else if (b.visual === 'scene_l3_03') {
+      const sc = i3 && i3.images['scene_l3_03_camp_restored.png'];
+      if (sc) ctx.drawImage(sc, 0, 0);
     }
+
+    drawCaption(ctx, i1, b);
   }
 
-  return { update, draw };
+  return {
+    update,
+    draw,
+    getBeatState: () => ({
+      kind,
+      beatIdx,
+      totalBeats: beats.length,
+      charProgress: Math.floor(charProgress),
+      totalChars: totalChars(currentBeat()),
+      typingComplete: isTypingComplete(),
+      beatT,
+      done,
+    }),
+  };
 }
