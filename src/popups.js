@@ -3,6 +3,36 @@
 import { textWidth } from './font.js';
 
 const LINE_H = 11;
+const ROUND = 466, H = 320, W = 480;
+const ROUND_SCALE = ROUND / H;
+const ROUND_DW = Math.round(W * ROUND_SCALE);
+const ROUND_OX = Math.round((ROUND - ROUND_DW) / 2);
+const ROUND_R = ROUND / 2;
+
+// Game-canvas X span that stays inside the circular Round present() clip at a given Y.
+export function roundSafeXRange(y, pad = 5) {
+  const sy = (y + 3) * ROUND_SCALE;
+  const dy = sy - ROUND_R;
+  const half = Math.sqrt(Math.max(0, ROUND_R * ROUND_R - dy * dy));
+  const inset = pad * ROUND_SCALE;
+  return {
+    min: (ROUND_R - half + inset - ROUND_OX) / ROUND_SCALE,
+    max: (ROUND_R + half - inset - ROUND_OX) / ROUND_SCALE,
+  };
+}
+
+// Shift a centre-anchored popup so its full text stays inside the Round safe zone.
+export function clampRoundPopupX(cx, text, y) {
+  if (!globalThis.__SK8_ROUND) return cx;
+  // Coaster/halfpipe draw left-aligned at cx - text.length*3 (≈ textWidth/2).
+  const tw = Math.max(textWidth(text, 1), String(text).length * 6);
+  const { min, max } = roundSafeXRange(y);
+  if (tw >= max - min) return (min + max) / 2;
+  let left = cx - tw / 2;
+  if (left < min) left = min;
+  if (left + tw > max) left = max - tw;
+  return left + tw / 2;
+}
 
 export function layoutPopups(popups, { minY = 30, maxY = 236 } = {}) {
   const items = popups.map((p, i) => ({

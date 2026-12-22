@@ -3,7 +3,7 @@
 import { drawFrame, PAL } from '../sprites.js';
 import { drawTextShadow } from '../font.js';
 import { sfx } from '../audio.js';
-import { layoutPopups } from '../popups.js';
+import { layoutPopups, clampRoundPopupX } from '../popups.js';
 import { VOID_EXT_TILES } from '../issues/issue1_assets.js';
 
 const W = 480, H = 320, TS = 16;
@@ -392,7 +392,8 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
       ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
     }
     for (const { pop: pop, y: py_ } of layoutPopups(popups.map((q) => ({ ...q, x: q.x })))) {
-      drawTextShadow(ctx, pop.text, Math.round(pop.x - pop.text.length * 3), Math.round(py_), pop.color, 1);
+      const px = clampRoundPopupX(pop.x, pop.text, py_);
+      drawTextShadow(ctx, pop.text, Math.round(px - pop.text.length * 3), Math.round(py_), pop.color, 1);
     }
 
     if (isOrbit) {
@@ -426,7 +427,7 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
       ctx.fillRect(262, 238, 84, 5);
       ctx.fillStyle = PAL.magenta;
       ctx.fillRect(262, 238, Math.round(84 * pct), 5);
-      drawTextShadow(ctx, 'A:OLLIE / DOWN:DROP / B:BOOST', W / 2, 248, PAL.cyan, '#07060d', 1, 'center');
+      drawTextShadow(ctx, 'SPACE:OLLIE / DOWN:DROP / B:BOOST', W / 2, 248, PAL.cyan, '#07060d', 1, 'center');
       ctx.restore();
       return;
     }
@@ -437,7 +438,7 @@ export function createCoaster(charId, onClear, onLoseLife, opts = {}) {
     ctx.fillStyle = PAL.magenta;
     ctx.fillRect(16, H - 15, Math.round(220 * pct), 5);
     drawTextShadow(ctx, `${goalLabel} ${Math.round(pct * 1200)}M / 1200M`, 16, H - 25, PAL.magenta, 1);
-    drawTextShadow(ctx, 'A:OLLIE / DOWN:DROP / B:BOOST', 246, H - 21, PAL.cyan, 1);
+    drawTextShadow(ctx, 'SPACE:OLLIE / DOWN:DROP / B:BOOST', 246, H - 21, PAL.cyan, 1);
 
     ctx.restore();
   }
